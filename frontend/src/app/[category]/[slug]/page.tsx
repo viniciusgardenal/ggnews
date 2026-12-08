@@ -1,17 +1,20 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { api, Article } from '@/lib/api';
 import ShareButtons from '@/components/ShareButtons';
 import ArticleCard from '@/components/ArticleCard';
-import { sanitizeHtml } from '@/lib/sanitize';
-import { 
-  Clock, 
-  Eye, 
-  ChevronRight, 
-  ArrowLeft,
-  Sparkles
-} from 'lucide-react';
+import ReadingProgressBar from '@/components/ReadingProgressBar';
+import TableOfContents from '@/components/TableOfContents';
+import ReviewScoreBadge from '@/components/ReviewScoreBadge';
+import { prepareArticleContent } from '@/lib/sanitize';
+import {
+  BRAND,
+  estimateReadTime,
+  getCategoryEditorialStyle,
+  getReviewTier,
+  resolveReviewMeta,
+} from '@/styles/design-tokens';
+import { Clock, ChevronRight, ArrowLeft } from 'lucide-react';
 
 interface ArticlePageProps {
   params: {
@@ -20,27 +23,29 @@ interface ArticlePageProps {
   };
 }
 
-export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: ArticlePageProps): Promise<Metadata> {
   try {
     const article = await api.getArticleBySlug(params.category, params.slug);
     if (!article) return {};
 
-    const imageUrl = article.cover_image || '/images/placeholder-game.jpg';
+    const imageUrl = article.cover_image || '/images/cover-04.jpg';
 
     return {
-      title: `${article.title} | NEXUS`,
+      title: article.title,
       description: article.excerpt,
       openGraph: {
         title: article.title,
         description: article.excerpt,
         type: 'article',
         publishedTime: article.published_at,
-        authors: [article.author?.name || 'Redação NEXUS'],
+        authors: [article.author?.name || `Redação ${BRAND.name}`],
         images: [
           {
             url: imageUrl,
             width: 1200,
-            height: 630,
+            height: 675,
             alt: article.title,
           },
         ],
@@ -52,9 +57,9 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
         images: [imageUrl],
       },
     };
-  } catch (error) {
+  } catch {
     return {
-      title: 'Artigo | NEXUS',
+      title: `Matéria | ${BRAND.name}`,
     };
   }
 }
@@ -64,26 +69,45 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   let relatedArticles: Article[] = [];
 
   try {
-    const [fetchedArticle, categoryArticles] = await Promise.all([
-      api.getArticleBySlug(params.category, params.slug).catch(() => null),
-      api.getArticles({ category: params.category, per_page: 4 }).catch(() => ({ data: [] })),
-    ]);
+    const [fetchedArticle, categoryArticles, latestFallback] =
+      await Promise.all([
+        api.getArticleBySlug(params.category, params.slug).catch(() => null),
+        api
+          .getArticles({ category: params.category, per_page: 5 })
+          .catch(() => ({ data: [] })),
+        api.getArticles({ per_page: 6 }).catch(() => ({ data: [] })),
+      ]);
 
     article = fetchedArticle;
-    relatedArticles = (categoryArticles?.data || [])
-      .filter((art: any) => art.id !== article?.id && !['hardware', 'tecnologia', 'esports'].includes(art.category?.slug))
+
+    const pool = [
+      ...(categoryArticles?.data || []),
+      ...(latestFallback?.data || []),
+    ];
+    const seen = new Set<number>();
+    relatedArticles = pool
+      .filter((art: any) => {
+        if (!art || art.id === article?.id || seen.has(art.id)) return false;
+        if (
+          ['hardware', 'tecnologia', 'esports'].includes(art.category?.slug)
+        ) {
+          return false;
+        }
+        seen.add(art.id);
+        return true;
+      })
       .slice(0, 3);
-  } catch (error) {
-    console.error('Failed to load article:', error);
+  } catch {
+    // Graceful offline fallback
   }
 
-  // Clean Fallback article
   if (!article) {
     article = {
       id: 1,
-      title: 'GTA VI: Tudo o que Sabemos Sobre o Novo Jogo da Rockstar Games',
+      title: 'GTA VI: Tudo o que Sabemos Sobre Vice City, Protagonistas e Gameplay',
       slug: 'gta-6-gameplay-trailer-analise',
-      excerpt: 'Confira os detalhes sobre o mapa de Vice City, os protagonistas Lucia e Jason, melhorias gráficas e o que esperar do lançamento mais aguardado da década.',
+      excerpt:
+        'De Leonida à dupla Lucia e Jason: reunimos todas as informações confirmadas pela Rockstar Games sobre o lançamento mais aguardado da geração.',
       content: `
         <p class="lead-text">O próximo capítulo da franquia Grand Theft Auto promete elevar os padrões da indústria de videogames, trazendo um mundo aberto mais vivo, dinâmico e interativo do que nunca.</p>
 
@@ -96,13 +120,13 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
         <p>Inspirados na clássica dinâmica de Bonnie e Clyde, Lucia e Jason formam a dupla central da história. Os jogadores poderão alternar entre eles e planejar ações em conjunto pelas ruas da cidade.</p>
 
         <h2>Lançamento Confirmado</h2>
-        <p>O jogo está confirmado para os consoles da atual geração, incluindo PlayStation 5 e Xbox Series X/S.</p>
+        <p>O jogo está confirmado inicialmente para PlayStation 5 e Xbox Series X|S.</p>
       `,
-      cover_image: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=1600&auto=format&fit=crop',
-      views_count: 14820,
+      cover_image: '/images/cover-04.jpg',
+      views_count: 24850,
       published_at: new Date().toISOString(),
-      author: { id: 1, name: 'Redação NEXUS', role: 'ADMIN' },
-      category: { id: 1, name: 'Games', slug: 'games' },
+      author: { id: 1, name: `Redação ${BRAND.name}`, role: 'ADMIN' },
+      category: { id: 1, name: 'Notícias', slug: 'games' },
       category_id: 1,
       author_id: 1,
       status: 'published',
@@ -111,135 +135,208 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
     };
   }
 
-  const publishedDate = new Date(article.published_at).toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
-  });
+  const publishedDate = new Date(article.published_at).toLocaleDateString(
+    'pt-BR',
+    {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+    }
+  );
 
-  const textLength = (article.content || '').replace(/<[^>]*>/g, '').split(/\s+/).length;
-  const readTimeMinutes = Math.max(1, Math.ceil(textLength / 200));
+  const readTimeMinutes = estimateReadTime(article.content, article.excerpt);
+  const catStyle = getCategoryEditorialStyle(
+    article.category?.slug,
+    article.category?.name
+  );
+  const { html: preparedHtml, headings } = prepareArticleContent(
+    article.content
+  );
+
+  const isReview = article.category?.slug?.toLowerCase() === 'reviews';
+  const reviewMeta = isReview ? resolveReviewMeta(article) : null;
+  const reviewTier = reviewMeta ? getReviewTier(reviewMeta.score) : null;
+  const authorName =
+    article.author?.name && !article.author.name.includes('NEXUS')
+      ? article.author.name
+      : `Redação ${BRAND.name}`;
 
   return (
-    <article className="container mx-auto max-w-5xl px-3 sm:px-6 lg:px-8 py-6 space-y-10 font-sans relative">
-      
-      {/* 1. Breadcrumb Bar */}
-      <nav className="flex items-center gap-2 text-xs text-slate-500 py-1">
-        <Link href="/" className="hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors flex items-center gap-1 font-medium">
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Início</span>
-        </Link>
-        <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-        <Link href={`/${article.category?.slug}`} className="hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors font-medium">
-          {article.category?.name}
-        </Link>
-        <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-        <span className="text-slate-800 dark:text-slate-300 truncate max-w-sm">
-          {article.title}
-        </span>
-      </nav>
+    <>
+      {/* Fixed Top Reading Progress Bar */}
+      <ReadingProgressBar />
 
-      {/* 2. Header and Cover Image */}
-      <div className="relative">
-        
-        {/* Cover Viewport */}
-        <div className="relative aspect-[21/9] sm:aspect-[21/10] w-full overflow-hidden rounded-2xl border border-slate-200 dark:border-cyan-500/25 bg-slate-900 shadow-md">
-          <img
-            src={article.cover_image || '/images/placeholder-game.jpg'}
-            alt={article.title}
-            className="h-full w-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-white/90 via-white/10 to-transparent dark:from-[#03060C] dark:via-[#03060C]/40" />
-          
-          <div className="absolute top-4 left-4 z-10">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-cyan-400 text-black font-bold text-xs uppercase tracking-wider shadow-sm">
-              {article.category?.name}
+      <article className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+        {/* 1. Editorial Header Block (Centered 700px Reading Column) */}
+        <header className="mx-auto max-w-reading space-y-5">
+          {/* Breadcrumb */}
+          <nav
+            aria-label="Trilha de navegação"
+            className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted"
+          >
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1 hover:text-brand-text transition-colors font-medium"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Início</span>
+            </Link>
+            <ChevronRight className="h-3.5 w-3.5" />
+            <Link
+              href={`/${article.category?.slug || 'games'}`}
+              className="hover:text-brand-text transition-colors font-medium"
+            >
+              {catStyle.label}
+            </Link>
+          </nav>
+
+          {/* Category Badge + Read Time */}
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href={`/${article.category?.slug || 'games'}`}
+              className={`inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-bold uppercase tracking-wider ${catStyle.pillClass}`}
+            >
+              {catStyle.label}
+            </Link>
+            <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
+              <Clock className="h-3.5 w-3.5 text-brand" />
+              <span>{readTimeMinutes} min de leitura</span>
             </span>
           </div>
-        </div>
 
-        {/* Floating Article Header Box */}
-        <header className="relative -mt-16 sm:-mt-20 mx-3 sm:mx-8 z-20 p-6 sm:p-8 rounded-3xl floating-glass border border-slate-200 dark:border-cyan-500/30 shadow-xl backdrop-blur-2xl space-y-4">
-          
-          <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 pb-3">
-            <span className="text-cyan-600 dark:text-cyan-400 font-bold uppercase tracking-wider">
-              {article.category?.name}
-            </span>
-            <div className="flex items-center gap-3">
-              <span className="flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
-                {readTimeMinutes} min de leitura
-              </span>
-              <span>•</span>
-              <span className="flex items-center gap-1">
-                <Eye className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
-                {article.views_count || 14800} visualizações
-              </span>
-            </div>
-          </div>
-
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 dark:text-white leading-tight tracking-tight">
+          {/* Headline */}
+          <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-extrabold leading-[1.15] tracking-tight text-ink">
             {article.title}
           </h1>
 
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed border-l-2 border-cyan-500 pl-4 py-1">
-            {article.excerpt}
-          </p>
+          {/* Subtitle / Excerpt */}
+          {article.excerpt && (
+            <p className="text-base sm:text-lg text-ink-secondary leading-relaxed">
+              {article.excerpt}
+            </p>
+          )}
 
-          {/* Author */}
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-200 dark:border-slate-800 text-xs">
+          {/* Byline & Publish Timestamp */}
+          <div className="flex flex-wrap items-center justify-between gap-4 border-y border-line py-3.5 text-xs">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center font-bold text-cyan-700 dark:text-cyan-400">
-                {(article.author?.name || 'N').charAt(0).toUpperCase()}
-              </div>
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand/15 text-brand-text font-display text-sm font-bold">
+                {authorName.charAt(0).toUpperCase()}
+              </span>
               <div>
-                <span className="font-bold text-slate-900 dark:text-white block">{article.author?.name || 'Redação NEXUS'}</span>
-                <span className="text-[11px] text-slate-500">Autor</span>
+                <span className="block font-semibold text-ink">
+                  {authorName}
+                </span>
+                <span className="text-ink-muted">Equipe Editorial</span>
               </div>
             </div>
 
-            <div className="text-right text-slate-500">
-              <span className="text-[11px] block">Publicado em</span>
-              <time dateTime={article.published_at} className="text-slate-800 dark:text-slate-300 font-medium">
-                {publishedDate}
-              </time>
-            </div>
+            <time
+              dateTime={article.published_at}
+              className="text-ink-secondary font-medium"
+            >
+              Publicado em {publishedDate}
+            </time>
           </div>
-
         </header>
 
-      </div>
-
-      {/* 3. Article Content */}
-      <div className="max-w-3xl mx-auto py-4">
-        <div 
-          className="article-prose"
-          dangerouslySetInnerHTML={{ __html: sanitizeHtml(article.content) }}
-        />
-      </div>
-
-      {/* 4. Share Buttons */}
-      <div className="max-w-3xl mx-auto">
-        <ShareButtons title={article.title} />
-      </div>
-
-      {/* 5. Related Articles Grid */}
-      {relatedArticles.length > 0 && (
-        <section className="pt-10 border-t border-slate-200 dark:border-slate-800 space-y-6">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-            <h3 className="text-lg font-bold uppercase tracking-tight text-slate-900 dark:text-white">
-              Matérias Relacionadas
-            </h3>
+        {/* 2. High-Resolution 16:9 Lead Artwork (Unobstructed Game Photography) */}
+        <figure className="mx-auto my-8 max-w-4xl overflow-hidden rounded-2xl border border-line bg-surface">
+          <div className="aspect-video w-full overflow-hidden bg-canvas">
+            <img
+              src={article.cover_image || '/images/cover-04.jpg'}
+              alt={article.title}
+              className="h-full w-full object-cover"
+            />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-            {relatedArticles.map((rel: any, idx: number) => (
-              <ArticleCard key={rel.id} article={rel} index={idx + 1} />
-            ))}
-          </div>
-        </section>
-      )}
+        </figure>
 
-    </article>
+        {/* 3. Main Reading Column (Strict 700px measure for 680px–740px optimal readability) */}
+        <div
+          id="article-reading-body"
+          className="mx-auto max-w-reading space-y-8"
+        >
+          {/* Review Score Summary Card (Rendered automatically for Review articles) */}
+          {isReview && reviewMeta && reviewTier && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 rounded-2xl border border-line bg-surface p-5 sm:p-6">
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-brand-text">
+                    Análise {BRAND.name}
+                  </span>
+                  <span className="text-xs text-ink-muted">
+                    • {reviewMeta.platform}
+                  </span>
+                </div>
+                <p className="text-sm text-ink-secondary leading-relaxed">
+                  {reviewMeta.summary}
+                </p>
+                <div className="pt-1.5 max-w-xs">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-elevated">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${Math.min(100, reviewMeta.score * 10)}%`,
+                        backgroundColor: reviewTier.ringColor,
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="shrink-0">
+                <ReviewScoreBadge
+                  score={reviewMeta.score}
+                  size="lg"
+                  showVerdict
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Interactive Quick Table of Contents (for guides and multi-section features) */}
+          <TableOfContents headings={headings} />
+
+          {/* Editorial Body Copy */}
+          <div
+            className="article-prose"
+            dangerouslySetInnerHTML={{ __html: preparedHtml }}
+          />
+
+          {/* Share Bar */}
+          <div className="pt-4">
+            <ShareButtons title={article.title} />
+          </div>
+        </div>
+
+        {/* 4. Related Articles Section */}
+        {relatedArticles.length > 0 && (
+          <section
+            aria-labelledby="related-heading"
+            className="mx-auto mt-16 max-w-6xl border-t border-line pt-12 space-y-6"
+          >
+            <div className="flex items-center justify-between">
+              <h2
+                id="related-heading"
+                className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-ink"
+              >
+                Continue Lendo
+              </h2>
+              <Link
+                href={`/${article.category?.slug || 'games'}`}
+                className="text-xs font-semibold text-brand-text hover:underline"
+              >
+                Ver mais em {catStyle.label}
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {relatedArticles.map((rel) => (
+                <ArticleCard key={rel.id} article={rel} />
+              ))}
+            </div>
+          </section>
+        )}
+      </article>
+    </>
   );
 }

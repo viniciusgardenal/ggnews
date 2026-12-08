@@ -2,23 +2,32 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { X, Search, ChevronRight } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
 import { Category } from '@/lib/api';
+import {
+  BRAND,
+  PRIMARY_NAV_ITEMS,
+  PLATFORM_NAV_ITEMS,
+} from '@/styles/design-tokens';
 
 interface MobileNavDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   categories: Category[];
+  siteName?: string;
   onOpenSearch: () => void;
 }
 
 export default function MobileNavDrawer({
   isOpen,
   onClose,
-  categories,
+  siteName = BRAND.name,
   onOpenSearch,
 }: MobileNavDrawerProps) {
+  const pathname = usePathname();
+
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
@@ -32,90 +41,145 @@ export default function MobileNavDrawer({
 
   if (!isOpen) return null;
 
-  const validCategories = (categories || []).filter(c => !['hardware', 'tecnologia', 'esports'].includes(c.slug));
-
   return (
-    <div className="fixed inset-0 z-50 lg:hidden">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Menu de navegação"
+      className="fixed inset-0 z-50 lg:hidden"
+    >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-black/70 backdrop-blur-xs"
         onClick={onClose}
       />
 
-      {/* Drawer Panel */}
-      <div className="fixed inset-y-0 right-0 w-full max-w-xs bg-white dark:bg-[#070b14] border-l border-slate-200 dark:border-cyan-500/20 p-6 flex flex-col justify-between shadow-2xl z-10 animate-in slide-in-from-right duration-300">
-        
-        <div className="space-y-6">
-          {/* Header Branding */}
-          <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/40 text-cyan-600 dark:text-cyan-400 flex items-center justify-center font-bold">
-                N
-              </div>
-              <span className="text-lg font-black uppercase text-slate-900 dark:text-white tracking-wider font-mono">
-                NEXUS
+      {/* Mobile-First Ergonomic Drawer */}
+      <div className="fixed inset-y-0 right-0 z-10 flex w-full max-w-sm flex-col justify-between border-l border-line bg-canvas p-5 shadow-2xl">
+        <div className="space-y-6 overflow-y-auto pr-1">
+          {/* Header */}
+          <div className="flex items-center justify-between border-b border-line pb-4">
+            <Link
+              href="/"
+              onClick={onClose}
+              className="flex items-center gap-2.5"
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-white font-display text-xs font-extrabold">
+                GG
               </span>
-            </div>
+              <span className="font-display text-lg font-extrabold tracking-tight text-ink">
+                {siteName === 'GG News' ? (
+                  <>
+                    GG<span className="text-brand">.</span>News
+                  </>
+                ) : (
+                  siteName
+                )}
+              </span>
+            </Link>
+
             <button
               onClick={onClose}
               type="button"
-              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
-              aria-label="Fechar Menu"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-surface text-ink-secondary hover:text-ink"
+              aria-label="Fechar menu"
             >
-              <X className="w-5 h-5" />
+              <X className="h-5 w-5" />
             </button>
           </div>
 
-          {/* Quick Search Button */}
+          {/* Thumb-friendly Search Button */}
           <button
+            type="button"
             onClick={() => {
               onClose();
               onOpenSearch();
             }}
-            className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-black/40 text-xs text-slate-700 dark:text-slate-300 hover:border-cyan-500 transition-all"
+            className="flex min-h-[46px] w-full items-center justify-between rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink-secondary hover:border-brand/50 transition-colors"
           >
-            <span className="flex items-center gap-2 font-medium">
-              <Search className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-              Buscar matérias...
+            <span className="flex items-center gap-2.5">
+              <Search className="h-4 w-4 text-brand" />
+              <span>Buscar jogos, reviews, guias...</span>
             </span>
-            <span className="text-[10px] bg-slate-200 dark:bg-black/60 px-2 py-0.5 rounded font-mono font-bold">⌘K</span>
           </button>
 
-          {/* Navigation Links */}
-          <nav className="space-y-1">
-            <span className="text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-2 px-3 font-semibold">
-              Categorias
+          {/* Editorial Sections */}
+          <div>
+            <span className="mb-2 block px-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+              Editorias
             </span>
-            <Link
-              href="/"
-              onClick={onClose}
-              className="flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-slate-200 hover:text-cyan-600 dark:hover:text-cyan-400 hover:bg-cyan-500/10 transition-all"
-            >
-              <span>Início</span>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            </Link>
-            {validCategories.map((cat) => (
+            <nav className="space-y-1">
               <Link
-                key={cat.id}
-                href={`/${cat.slug}`}
+                href="/"
                 onClick={onClose}
-                className="flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 hover:text-cyan-600 dark:hover:text-cyan-400 hover:bg-cyan-500/10 transition-all"
+                className={`flex min-h-[44px] items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
+                  pathname === '/'
+                    ? 'bg-brand/12 text-brand-text'
+                    : 'text-ink hover:bg-surface'
+                }`}
               >
-                <span>{cat.name}</span>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                <span>Início</span>
+                <ChevronRight className="h-4 w-4 text-ink-muted" />
               </Link>
-            ))}
-          </nav>
-        </div>
+              {PRIMARY_NAV_ITEMS.map((item) => {
+                const active =
+                  pathname === item.href ||
+                  pathname.startsWith(`${item.href}/`);
+                return (
+                  <Link
+                    key={item.slug}
+                    href={item.href}
+                    onClick={onClose}
+                    className={`flex min-h-[44px] items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
+                      active
+                        ? 'bg-brand/12 text-brand-text'
+                        : 'text-ink hover:bg-surface'
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    <ChevronRight className="h-4 w-4 text-ink-muted" />
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
 
-        {/* Footer actions */}
-        <div className="pt-6 border-t border-slate-200 dark:border-slate-800 space-y-4">
-          <div className="flex items-center justify-between px-2">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-400">Alternar Tema:</span>
-            <ThemeToggle />
+          {/* Platforms 2x2 Grid */}
+          <div>
+            <span className="mb-2.5 block px-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+              Plataformas
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              {PLATFORM_NAV_ITEMS.map((plat) => {
+                const active =
+                  pathname === plat.href ||
+                  pathname.startsWith(`${plat.href}/`);
+                return (
+                  <Link
+                    key={plat.slug}
+                    href={plat.href}
+                    onClick={onClose}
+                    className={`flex min-h-[44px] items-center justify-center rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors ${
+                      active
+                        ? 'border-brand/40 bg-brand/10 text-brand-text'
+                        : 'border-line bg-surface text-ink-secondary hover:text-ink'
+                    }`}
+                  >
+                    {plat.label}
+                  </Link>
+                );
+              })}
+            </div>
           </div>
         </div>
 
+        {/* Bottom Ergonomic Theme Bar */}
+        <div className="mt-4 flex items-center justify-between border-t border-line pt-4">
+          <span className="text-xs font-medium text-ink-secondary">
+            Aparência do portal
+          </span>
+          <ThemeToggle />
+        </div>
       </div>
     </div>
   );

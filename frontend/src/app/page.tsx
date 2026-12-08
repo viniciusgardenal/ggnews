@@ -1,522 +1,885 @@
 import Link from 'next/link';
-import { api } from '@/lib/api';
-import { 
-  ArrowRight, 
-  Zap, 
-  TrendingUp, 
-  Activity,
-  Sliders,
-  Sparkles,
-  Gamepad2,
+import { api, Article } from '@/lib/api';
+import ReviewCard from '@/components/ReviewCard';
+import MostReadLists from '@/components/MostReadLists';
+import MostAnticipatedGames from '@/components/MostAnticipatedGames';
+import HomeNewsFeed from '@/components/HomeNewsFeed';
+import {
+  BRAND,
+  PLATFORM_NAV_ITEMS,
+  MOST_ANTICIPATED_GAMES,
+  estimateReadTime,
+  formatViewsCompact,
+  getCategoryEditorialStyle,
+} from '@/styles/design-tokens';
+import {
+  ArrowRight,
   Clock,
   Eye,
-  ChevronRight
+  Flame,
+  BookOpen,
+  Award,
+  Sparkles,
+  ChevronRight,
+  Gamepad2,
 } from 'lucide-react';
 
-export const revalidate = 60; // Refresh index page cache every 60s
+export const revalidate = 60;
+
+const nowIso = new Date().toISOString();
+const editorAuthor = (id: number, name: string) => ({
+  id,
+  name,
+  role: 'ADMIN',
+});
+
+const FALLBACK_ARTICLES: Article[] = [
+  {
+    id: 1,
+    title: 'GTA VI: Simulação Urbana de Leonida, Dupla Protagonista e o Salto Geracional da Rockstar',
+    slug: 'gta-6-gameplay-trailer-analise',
+    excerpt:
+      'De Vice City aos pântanos de Grassrivers: detalhamos a escala inédita de IA, clima dinâmico e mecânicas cooperativas entre Lucia e Jason.',
+    content: '',
+    cover_image: '/images/cover-04.jpg',
+    views_count: 38420,
+    published_at: nowIso,
+    status: 'published',
+    category_id: 1,
+    author_id: 1,
+    author: editorAuthor(1, 'Lucas Andrade'),
+    category: { id: 1, name: 'Notícias', slug: 'games' },
+    created_at: nowIso,
+    updated_at: nowIso,
+  },
+  {
+    id: 2,
+    title: 'The Witcher IV com Ciri Protagonista: CD Projekt Red Detalha Nova Saga e Escolhas Morais',
+    slug: 'the-witcher-4-ciri-protagonista-producao-cd-projekt',
+    excerpt:
+      'Em produção total na Unreal Engine 5, novo capítulo acompanha Ciri já formada como bruxa profissional enfrentando monstros inéditos.',
+    content: '',
+    cover_image: '/images/cover-11.jpg',
+    views_count: 34190,
+    published_at: nowIso,
+    status: 'published',
+    category_id: 1,
+    author_id: 4,
+    author: editorAuthor(4, 'Camila Saito'),
+    category: { id: 1, name: 'Notícias', slug: 'games' },
+    created_at: nowIso,
+    updated_at: nowIso,
+  },
+  {
+    id: 3,
+    title: 'Nintendo Switch 2: Tudo Sobre Tela Maior, Joy-Con Magnéticos e Retrocompatibilidade',
+    slug: 'nintendo-switch-2-jogos-e-detalhes',
+    excerpt:
+      'Sucessor híbrido da Big N aposta em continuidade total da biblioteca atual, salto expressivo de performance portátil e novo Mario Kart.',
+    content: '',
+    cover_image: '/images/cover-07.jpg',
+    views_count: 29840,
+    published_at: nowIso,
+    status: 'published',
+    category_id: 8,
+    author_id: 4,
+    author: editorAuthor(4, 'Camila Saito'),
+    category: { id: 8, name: 'Nintendo', slug: 'nintendo' },
+    created_at: nowIso,
+    updated_at: nowIso,
+  },
+  {
+    id: 4,
+    title: 'Ghost of Yōtei: Conheça Atsu e a Nova Fronteira Selvagem de Hokkaido em 1603',
+    slug: 'ghost-of-yotei-atsu-japao-1603-sucker-punch',
+    excerpt:
+      'Três séculos após Jin Sakai, Sucker Punch leva sua direção de arte cinematográfica às planícies geladas ao redor do Monte Yōtei.',
+    content: '',
+    cover_image: '/images/cover-12.jpg',
+    views_count: 24910,
+    published_at: nowIso,
+    status: 'published',
+    category_id: 6,
+    author_id: 1,
+    author: editorAuthor(1, 'Lucas Andrade'),
+    category: { id: 6, name: 'PlayStation', slug: 'playstation' },
+    created_at: nowIso,
+    updated_at: nowIso,
+  },
+  {
+    id: 5,
+    title: 'PlayStation 5 Pro na Prática: Como o PSSR Transforma a Nitidez a 60 FPS',
+    slug: 'ps5-pro-analise-desempenho-jogos',
+    excerpt:
+      'Colocamos os principais títulos otimizados à prova para medir ganhos reais de reconstrução por IA, Ray Tracing avançado e estabilidade.',
+    content: '',
+    cover_image: '/images/cover-10.jpg',
+    views_count: 22400,
+    published_at: nowIso,
+    status: 'published',
+    category_id: 6,
+    author_id: 3,
+    author: editorAuthor(3, 'Rafael Moura'),
+    category: { id: 6, name: 'PlayStation', slug: 'playstation' },
+    created_at: nowIso,
+    updated_at: nowIso,
+  },
+  {
+    id: 6,
+    title: 'Review — Elden Ring: Shadow of the Erdtree Redefine o Padrão de Expansões Modernas',
+    slug: 'elden-ring-shadow-erdtree-review-completo',
+    excerpt:
+      'Com level design vertical brilhante, chefes inesquecíveis e oito novas classes de armas, a FromSoftware entrega uma obra colossal. Nota: 9.8',
+    content: '',
+    cover_image: '/images/cover-02.jpg',
+    views_count: 27350,
+    published_at: nowIso,
+    status: 'published',
+    category_id: 2,
+    author_id: 2,
+    author: editorAuthor(2, 'Marina Costa'),
+    category: { id: 2, name: 'Reviews', slug: 'reviews' },
+    created_at: nowIso,
+    updated_at: nowIso,
+  },
+  {
+    id: 7,
+    title: 'Death Stranding 2: On the Beach — Desastres Naturais em Tempo Real Mudam Rotas e Combate',
+    slug: 'death-stranding-2-on-the-beach-clima-extremo-kojima',
+    excerpt:
+      'Enchentes repentinas, deslizamentos de rochas e tempestades de areia alteram a topografia do mapa dinamicamente na sequência de Kojima.',
+    content: '',
+    cover_image: '/images/cover-13.jpg',
+    views_count: 21340,
+    published_at: nowIso,
+    status: 'published',
+    category_id: 1,
+    author_id: 1,
+    author: editorAuthor(1, 'Lucas Andrade'),
+    category: { id: 1, name: 'Notícias', slug: 'games' },
+    created_at: nowIso,
+    updated_at: nowIso,
+  },
+  {
+    id: 8,
+    title: 'Review — Astro Bot é Pura Magia e um dos Melhores Jogos de Plataforma da Década',
+    slug: 'astro-bot-review-completo-ps5',
+    excerpt:
+      'A Team Asobi transforma cada fase em uma aula de design criativo, uso brilhante do DualSense e celebração apaixonada dos videogames. Nota: 9.6',
+    content: '',
+    cover_image: '/images/cover-06.jpg',
+    views_count: 18750,
+    published_at: nowIso,
+    status: 'published',
+    category_id: 2,
+    author_id: 2,
+    author: editorAuthor(2, 'Marina Costa'),
+    category: { id: 2, name: 'Reviews', slug: 'reviews' },
+    created_at: nowIso,
+    updated_at: nowIso,
+  },
+  {
+    id: 9,
+    title: 'DOOM: The Dark Ages Troca Acrobacias Aéreas por Combate Brutal de Escudo-Serra e Mechas',
+    slug: 'doom-the-dark-ages-combate-escudo-serra-id-software',
+    excerpt:
+      'Prelúdio medieval techno-gótico transforma o Slayer em um tanque imparável com aparos perfeitos, mangual de ferro e batalhas colossais.',
+    content: '',
+    cover_image: '/images/cover-14.jpg',
+    views_count: 17890,
+    published_at: nowIso,
+    status: 'published',
+    category_id: 7,
+    author_id: 3,
+    author: editorAuthor(3, 'Rafael Moura'),
+    category: { id: 7, name: 'Xbox', slug: 'xbox' },
+    created_at: nowIso,
+    updated_at: nowIso,
+  },
+  {
+    id: 10,
+    title: 'Guia Completo — Como Preparar Sua Build e Encontrar Fragmentos em Shadow of the Erdtree',
+    slug: 'guia-elden-ring-shadow-erdtree-preparar-build',
+    excerpt:
+      'Passo a passo essencial para dominar o Reino das Sombras: nível ideal, Bênçãos da Umbrárvore, melhores talismãs defensivos e armas.',
+    content: '',
+    cover_image: '/images/cover-15.jpg',
+    views_count: 23420,
+    published_at: nowIso,
+    status: 'published',
+    category_id: 3,
+    author_id: 2,
+    author: editorAuthor(2, 'Marina Costa'),
+    category: { id: 3, name: 'Guias', slug: 'guias' },
+    created_at: nowIso,
+    updated_at: nowIso,
+  },
+  {
+    id: 11,
+    title: 'Monster Hunter Wilds Impulsiona Nova Fase da Capcom com Caçadas Contínuas sem Loading',
+    slug: 'monster-hunter-wilds-ecossistema-dinamico-capcom',
+    excerpt:
+      'Transições instantâneas entre acampamento e deserto vivo, montaria Seikret com duas armas e tempestades de raios elevam a franquia.',
+    content: '',
+    cover_image: '/images/cover-16.jpg',
+    views_count: 19680,
+    published_at: nowIso,
+    status: 'published',
+    category_id: 1,
+    author_id: 4,
+    author: editorAuthor(4, 'Camila Saito'),
+    category: { id: 1, name: 'Notícias', slug: 'games' },
+    created_at: nowIso,
+    updated_at: nowIso,
+  },
+  {
+    id: 12,
+    title: 'Review — Metaphor: ReFantazio Consagra o Novo Auge dos RPGs da Atlus',
+    slug: 'metaphor-refantazio-review-analise',
+    excerpt:
+      'Dos criadores de Persona 5, uma fantasia política madura com sistema de Arquétipos viciante, interface estilosa e elenco memorável. Nota: 9.4',
+    content: '',
+    cover_image: '/images/cover-05.jpg',
+    views_count: 15840,
+    published_at: nowIso,
+    status: 'published',
+    category_id: 2,
+    author_id: 2,
+    author: editorAuthor(2, 'Marina Costa'),
+    category: { id: 2, name: 'Reviews', slug: 'reviews' },
+    created_at: nowIso,
+    updated_at: nowIso,
+  },
+  {
+    id: 13,
+    title: 'Metroid Prime 4: Beyond — Poderes Psíquicos de Samus e Exploração Clássica em 60 FPS',
+    slug: 'metroid-prime-4-beyond-gameplay-samus-viewros',
+    excerpt:
+      'Retro Studios mostra domínio técnico com atmosfera alienígena densa no planeta Viewros, scanner ágil e novas habilidades mentais.',
+    content: '',
+    cover_image: '/images/cover-17.jpg',
+    views_count: 16380,
+    published_at: nowIso,
+    status: 'published',
+    category_id: 8,
+    author_id: 4,
+    author: editorAuthor(4, 'Camila Saito'),
+    category: { id: 8, name: 'Nintendo', slug: 'nintendo' },
+    created_at: nowIso,
+    updated_at: nowIso,
+  },
+  {
+    id: 14,
+    title: 'Review — Black Myth: Wukong Entrega Combate Visceral e Direção de Arte Monumental',
+    slug: 'black-myth-wukong-review-tecnica',
+    excerpt:
+      'A jornada inspirada em Jornada ao Oeste impressiona pela variedade absurda de chefes, sistema de posturas ágil e cenários inesquecíveis. Nota: 9.2',
+    content: '',
+    cover_image: '/images/cover-01.jpg',
+    views_count: 20150,
+    published_at: nowIso,
+    status: 'published',
+    category_id: 2,
+    author_id: 3,
+    author: editorAuthor(3, 'Rafael Moura'),
+    category: { id: 2, name: 'Reviews', slug: 'reviews' },
+    created_at: nowIso,
+    updated_at: nowIso,
+  },
+  {
+    id: 15,
+    title: 'Steam Ultrapassa Marca Histórica de 39 Milhões de Jogadores Simultâneos no PC',
+    slug: 'steam-recorde-historico-39-milhoes-jogadores-pc',
+    excerpt:
+      'Crescimento global do PC Gaming, popularização do Steam Deck e lançamentos cooperativos impulsionam novo pico histórico na plataforma.',
+    content: '',
+    cover_image: '/images/cover-03.jpg',
+    views_count: 18510,
+    published_at: nowIso,
+    status: 'published',
+    category_id: 9,
+    author_id: 3,
+    author: editorAuthor(3, 'Rafael Moura'),
+    category: { id: 9, name: 'PC Gaming', slug: 'pc-gaming' },
+    created_at: nowIso,
+    updated_at: nowIso,
+  },
+  {
+    id: 16,
+    title: 'Gears of War: E-Day Resgata o Terror do Dia da Emergência com Marcus e Dom Jovens',
+    slug: 'gears-of-war-e-day-origens-marcus-dom-unreal-5',
+    excerpt:
+      'The Coalition abandona o tom colorido recente para reconstruir o pânico das primeiras horas da invasão Locust em Kalona na Unreal Engine 5.',
+    content: '',
+    cover_image: '/images/cover-18.jpg',
+    views_count: 15920,
+    published_at: nowIso,
+    status: 'published',
+    category_id: 7,
+    author_id: 1,
+    author: editorAuthor(1, 'Lucas Andrade'),
+    category: { id: 7, name: 'Xbox', slug: 'xbox' },
+    created_at: nowIso,
+    updated_at: nowIso,
+  },
+  {
+    id: 17,
+    title: 'Intergalactic: The Heretic Prophet — Tudo Sobre a Nova Franquia Sci-Fi da Naughty Dog',
+    slug: 'intergalactic-the-heretic-prophet-naughty-dog-ps5',
+    excerpt:
+      'Com estética retrofuturista dos anos 80, trilha de Trent Reznor e combate corpo a corpo intenso no planeta Sempiria, estúdio estreia nova IP.',
+    content: '',
+    cover_image: '/images/cover-08.jpg',
+    views_count: 17490,
+    published_at: nowIso,
+    status: 'published',
+    category_id: 6,
+    author_id: 4,
+    author: editorAuthor(4, 'Camila Saito'),
+    category: { id: 6, name: 'PlayStation', slug: 'playstation' },
+    created_at: nowIso,
+    updated_at: nowIso,
+  },
+  {
+    id: 18,
+    title: 'Calendário de Lançamentos 2026: Os Grandes Jogos Confirmados para PS5, Xbox, Switch 2 e PC',
+    slug: 'xbox-game-pass-novidades-jogos',
+    excerpt:
+      'Organizamos mês a mês as estreias mais quentes confirmadas e as janelas estratégicas das principais publicadoras mundiais.',
+    content: '',
+    cover_image: '/images/cover-09.jpg',
+    views_count: 21190,
+    published_at: nowIso,
+    status: 'published',
+    category_id: 4,
+    author_id: 1,
+    author: editorAuthor(1, 'Lucas Andrade'),
+    category: { id: 4, name: 'Lançamentos', slug: 'lancamentos' },
+    created_at: nowIso,
+    updated_at: nowIso,
+  },
+  {
+    id: 19,
+    title: 'Próximo Resident Evil: Bastidores Apontam para Evolução da RE Engine em Cenários Abertos',
+    slug: 'resident-evil-9-capcom-bastidores-re-engine',
+    excerpt:
+      'Após o sucesso de Resident Evil 4 Remake e Village, Capcom prepara o capítulo numerado mais ambicioso da franquia de survival horror.',
+    content: '',
+    cover_image: '/images/cover-12.jpg',
+    views_count: 22610,
+    published_at: nowIso,
+    status: 'published',
+    category_id: 1,
+    author_id: 4,
+    author: editorAuthor(4, 'Camila Saito'),
+    category: { id: 1, name: 'Notícias', slug: 'games' },
+    created_at: nowIso,
+    updated_at: nowIso,
+  },
+  {
+    id: 20,
+    title: 'Guia Técnico — 7 Ajustes Essenciais para Eliminar Travamentos na Unreal Engine 5 no PC',
+    slug: 'guia-otimizacao-pc-gaming-60-120-fps-sem-stutter',
+    excerpt:
+      'Aprenda quais configurações realmente pesam na VRAM de placas de 8 GB e 12 GB sem sacrificar a qualidade visual percebida.',
+    content: '',
+    cover_image: '/images/cover-14.jpg',
+    views_count: 16850,
+    published_at: nowIso,
+    status: 'published',
+    category_id: 3,
+    author_id: 3,
+    author: editorAuthor(3, 'Rafael Moura'),
+    category: { id: 3, name: 'Guias', slug: 'guias' },
+    created_at: nowIso,
+    updated_at: nowIso,
+  },
+];
 
 export default async function HomePage() {
-  let featuredArticle: any = null;
-  let latestArticles: any[] = [];
-  let categories: any[] = [];
+  let allArticles: Article[] = [];
+  let featuredArticle: Article | null = null;
 
   try {
-    const [fetchedFeatured, fetchedArticles, fetchedCategories] = await Promise.all([
+    const [fetchedFeatured, fetchedArticles] = await Promise.all([
       api.getFeaturedArticle().catch(() => null),
-      api.getArticles({ per_page: 12 }),
-      api.getCategories().catch(() => []),
+      api.getArticles({ per_page: 28 }).catch(() => ({ data: [] })),
     ]);
 
     featuredArticle = fetchedFeatured;
-    // Filter out hardware, tecnologia, esports
-    categories = (fetchedCategories || []).filter(c => !['hardware', 'tecnologia', 'esports'].includes(c.slug));
-    
-    latestArticles = (fetchedArticles?.data || []).filter(
-      (article) => article.id !== featuredArticle?.id && !['hardware', 'tecnologia', 'esports'].includes(article.category?.slug)
+    allArticles = (fetchedArticles?.data || []).filter(
+      (a: any) =>
+        !['hardware', 'tecnologia', 'esports'].includes(a.category?.slug)
     );
-
-  } catch (error) {
-    console.error('Failed to load homepage feeds:', error);
+  } catch {
+    // Graceful offline / build fallback
   }
 
-  // Clean Fallback data (100% Video Games & Consoles)
-  if (!featuredArticle && latestArticles.length === 0) {
-    featuredArticle = {
-      id: 1,
-      title: 'GTA VI: Tudo o que Sabemos Sobre o Novo Jogo da Rockstar Games',
-      slug: 'gta-6-gameplay-trailer-analise',
-      excerpt: 'Confira os detalhes sobre o mapa de Vice City, os protagonistas Lucia e Jason, melhorias gráficas e o que esperar do lançamento mais aguardado da década.',
-      cover_image: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=1600&auto=format&fit=crop',
-      published_at: new Date().toISOString(),
-      views_count: 15420,
-      author: { name: 'Redação NEXUS' },
-      category: { name: 'Games', slug: 'games' },
-    };
-
-    latestArticles = [
-      {
-        id: 2,
-        title: 'PlayStation 5 Pro: Testamos as Melhorias de Desempenho e Ray Tracing nos Jogos',
-        slug: 'ps5-pro-analise-desempenho-jogos',
-        excerpt: 'Analisamos como os principais games rodam no novo console da Sony: estabilidade a 60 FPS, upscaling PSSR e comparativo com o modelo base.',
-        cover_image: 'https://images.unsplash.com/photo-1606813907291-d86efa9b94db?q=80&w=1600&auto=format&fit=crop',
-        published_at: new Date().toISOString(),
-        views_count: 19800,
-        author: { name: 'Redação NEXUS' },
-        category: { name: 'PlayStation', slug: 'playstation' },
-      },
-      {
-        id: 3,
-        title: 'Nintendo Switch 2: Previsão de Lançamento e os Primeiros Jogos Esperados',
-        slug: 'nintendo-switch-2-jogos-e-detalhes',
-        excerpt: 'Rumores da indústria e informações oficiais indicam retrocompatibilidade total com o Switch atual e uma nova aventura de Mario em 3D.',
-        cover_image: 'https://images.unsplash.com/photo-1578301978693-85fa9c0320b9?q=80&w=1600&auto=format&fit=crop',
-        published_at: new Date().toISOString(),
-        views_count: 12450,
-        author: { name: 'Redação NEXUS' },
-        category: { name: 'Nintendo', slug: 'nintendo' },
-      },
-      {
-        id: 4,
-        title: 'Review: Black Myth Wukong Impressiona com Gráficos Incríveis e Combate Desafiador',
-        slug: 'black-myth-wukong-review-tecnica',
-        excerpt: 'Testamos a jornada do Rei Macaco no PC e consoles: direção de arte deslumbrante, chefes memoráveis e ótima ambientação da mitologia chinesa.',
-        cover_image: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?q=80&w=1600&auto=format&fit=crop',
-        published_at: new Date().toISOString(),
-        views_count: 11200,
-        author: { name: 'Redação NEXUS' },
-        category: { name: 'Reviews', slug: 'reviews' },
-      },
-      {
-        id: 5,
-        title: 'Xbox Game Pass: Confira os Grandes Lançamentos Chegando ao Catálogo',
-        slug: 'xbox-game-pass-novidades-jogos',
-        excerpt: 'Grandes RPGs, produções de peso da Xbox Game Studios e novidades imperdíveis no serviço de assinatura da Microsoft.',
-        cover_image: 'https://images.unsplash.com/photo-1605901309584-818e25960a8f?q=80&w=1600&auto=format&fit=crop',
-        published_at: new Date().toISOString(),
-        views_count: 8930,
-        author: { name: 'Redação NEXUS' },
-        category: { name: 'Xbox', slug: 'xbox' },
-      },
-      {
-        id: 6,
-        title: 'Elden Ring: Shadow of the Erdtree Conquista Nota Recorde da Crítica Especializada',
-        slug: 'elden-ring-shadow-erdtree-analise',
-        excerpt: 'A expansão da FromSoftware expande as Terras Intermédias com novos chefes brutais, armas inéditas e segredos profundos.',
-        cover_image: 'https://images.unsplash.com/photo-1538481199705-c710c4e965fc?q=80&w=1600&auto=format&fit=crop',
-        published_at: new Date().toISOString(),
-        views_count: 14500,
-        author: { name: 'Redação NEXUS' },
-        category: { name: 'Games', slug: 'games' },
-      },
-      {
-        id: 7,
-        title: 'Death Stranding 2: Hideo Kojima Revela Detalhes Inéditos de Gameplay no PS5',
-        slug: 'death-stranding-2-novidades-gameplay',
-        excerpt: 'Novos trailers conceituais destacam física climática em tempo real, novos personagens e evolução da jogabilidade.',
-        cover_image: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?q=80&w=1600&auto=format&fit=crop',
-        published_at: new Date().toISOString(),
-        views_count: 9800,
-        author: { name: 'Redação NEXUS' },
-        category: { name: 'PlayStation', slug: 'playstation' },
-      },
-      {
-        id: 8,
-        title: 'Metroid Prime 4 Beyond: Trailer Oficial Mostra Retorno Triunfal de Samus Aran',
-        slug: 'metroid-prime-4-beyond-revelacao',
-        excerpt: 'Novo gameplay confirma exploração imersiva em primeira pessoa, novos visores e previsão de lançamento para Nintendo Switch.',
-        cover_image: 'https://images.unsplash.com/photo-1563089145-599997674d42?q=80&w=1600&auto=format&fit=crop',
-        published_at: new Date().toISOString(),
-        views_count: 10400,
-        author: { name: 'Redação NEXUS' },
-        category: { name: 'Nintendo', slug: 'nintendo' },
-      },
-      {
-        id: 9,
-        title: 'Steam Quebra Recorde Histórico de Usuários Simultâneos Jogando no PC',
-        slug: 'steam-recorde-historico-usuarios',
-        excerpt: 'A plataforma da Valve registra marcas históricas impulsionada por grandes lançamentos e promoções sazonais de games.',
-        cover_image: 'https://images.unsplash.com/photo-1542751110-97427bbecf20?q=80&w=1600&auto=format&fit=crop',
-        published_at: new Date().toISOString(),
-        views_count: 8700,
-        author: { name: 'Redação NEXUS' },
-        category: { name: 'PC Gaming', slug: 'pc-gaming' },
-      }
-    ];
+  if (allArticles.length === 0) {
+    allArticles = FALLBACK_ARTICLES;
+    featuredArticle = FALLBACK_ARTICLES[0];
+  } else if (!featuredArticle) {
+    featuredArticle = allArticles[0];
   }
 
-  const featuredDate = featuredArticle 
-    ? new Date(featuredArticle.published_at).toLocaleDateString('pt-BR', {
-        day: '2-digit',
-        month: 'long',
-        year: 'numeric',
-      })
-    : '';
+  const remaining = allArticles.filter((a) => a.id !== featuredArticle?.id);
 
-  const trendingArticles = latestArticles.slice(0, 3);
+  // 1. Bento Grid Secondary Highlights (3 stories)
+  const bentoSecondary = remaining.slice(0, 3);
+
+  // 2. Quick Spotlight Strip right below Hero (4 distinct stories)
+  const quickSpotlights = remaining.slice(3, 7);
+
+  // 3. Editorial Pulse Headlines (Top 4 most viewed overall for quick ticker)
+  const pulseHeadlines = [...allArticles]
+    .sort((a, b) => (b.views_count || 0) - (a.views_count || 0))
+    .slice(0, 4);
+
+  // 4. Main Interactive News Feed pool (excludes primary hero so everything stays fresh, or includes rich pool)
+  const feedPool = remaining.slice(3).length >= 8 ? remaining.slice(3) : remaining;
+
+  // 5. Reviews Showcase (4 scored reviews)
+  const reviewArticles = allArticles
+    .filter((a) => a.category?.slug === 'reviews')
+    .slice(0, 4);
+
+  // 6. Sidebar Lists: Most Read in Consoles & PC + Practical Guides
+  const consoleMostRead = [...allArticles]
+    .filter((a) =>
+      ['playstation', 'xbox', 'nintendo', 'pc-gaming'].includes(
+        a.category?.slug || ''
+      )
+    )
+    .sort((a, b) => (b.views_count || 0) - (a.views_count || 0))
+    .slice(0, 5);
+
+  const guideArticles = allArticles
+    .filter((a) => a.category?.slug === 'guias')
+    .slice(0, 2);
 
   return (
-    <div className="container mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-6 space-y-16 font-sans">
-      
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-14 sm:space-y-16">
       {/* ====================================================================
-          1. DESTAQUE PRINCIPAL (HERO SECTION COM CARD FLUTUANTE)
+          0. EDITORIAL PULSE BAR (EM ALTA AGORA)
           ==================================================================== */}
-      <section className="relative pt-2 pb-10 sm:pb-14">
-        
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
-          {/* Main Featured Hero (Cols 1-8) */}
-          {featuredArticle && (
-            <div className="lg:col-span-8 relative">
-              
-              {/* Image Viewport */}
-              <div className="relative h-[380px] sm:h-[460px] lg:h-[500px] w-full overflow-hidden rounded-2xl border border-slate-200/80 dark:border-cyan-500/30 bg-slate-900 shadow-md group">
-                <img
-                  src={featuredArticle.cover_image || '/images/placeholder-game.jpg'}
-                  alt={featuredArticle.title}
-                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                />
-
-                <div className="absolute inset-0 bg-gradient-to-t from-white/90 via-white/20 to-transparent dark:from-[#03060C] dark:via-[#03060C]/50" />
-
-                {/* Category Badge */}
-                <div className="absolute top-4 left-4 z-20">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-400 text-black font-bold text-xs uppercase tracking-wider shadow-sm">
-                    <Zap className="w-3.5 h-3.5 fill-black" />
-                    {featuredArticle.category?.name || 'Games'}
-                  </span>
-                </div>
-              </div>
-
-              {/* Floating Overlapping Card */}
-              <div className="relative lg:absolute -mt-12 sm:-mt-16 lg:mt-0 lg:-bottom-8 lg:left-6 right-0 lg:right-8 z-30 p-6 sm:p-8 rounded-2xl floating-glass border border-slate-200 dark:border-cyan-500/30 shadow-xl backdrop-blur-2xl transition-all duration-300">
-                
-                <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3 mb-3 text-xs">
-                  <span className="text-cyan-600 dark:text-cyan-400 font-bold uppercase tracking-wider">
-                    Matéria em Destaque
-                  </span>
-                  <span className="text-slate-500 dark:text-slate-400">
-                    {featuredDate} • {featuredArticle.author?.name || 'Redação NEXUS'}
-                  </span>
-                </div>
-
-                {/* Title */}
-                <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-snug hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors mb-3">
-                  <Link href={`/${featuredArticle.category?.slug}/${featuredArticle.slug}`}>
-                    {featuredArticle.title}
-                  </Link>
-                </h1>
-
-                {/* Excerpt */}
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-5 line-clamp-2">
-                  {featuredArticle.excerpt}
-                </p>
-
-                {/* Action CTA */}
-                <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-200 dark:border-slate-800">
-                  <span className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                    <Activity className="w-3.5 h-3.5 text-cyan-500 dark:text-cyan-400" />
-                    <span>{featuredArticle.views_count ? `${featuredArticle.views_count} visualizações` : 'Em alta'}</span>
-                  </span>
-
-                  <Link
-                    href={`/${featuredArticle.category?.slug}/${featuredArticle.slug}`}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-black font-bold text-xs uppercase tracking-wider transition-all shadow-sm group/btn"
-                  >
-                    <span>Ler Matéria Completa</span>
-                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/btn:translate-x-1" />
-                  </Link>
-                </div>
-
-              </div>
-
-            </div>
-          )}
-
-          {/* Right Flank: Mais Lidas (Cols 9-12) */}
-          <div className="lg:col-span-4 flex flex-col gap-4">
-            
-            {/* Header */}
-            <div className="flex items-center justify-between p-3.5 rounded-xl bg-white dark:bg-[#070b16] border border-slate-200 dark:border-slate-800 shadow-sm">
-              <div className="flex items-center gap-2 text-slate-900 dark:text-white font-bold text-sm">
-                <TrendingUp className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-                <span>Mais Lidas</span>
-              </div>
-              <span className="text-[10px] text-cyan-600 dark:text-cyan-400 font-bold bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-500/20">
-                Em Alta
-              </span>
-            </div>
-
-            {/* List */}
-            <div className="space-y-3">
-              {trendingArticles.map((article, idx) => (
-                <Link
-                  key={article.id}
-                  href={`/${article.category?.slug}/${article.slug}`}
-                  className="group relative flex items-center gap-4 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#070b16] hover:bg-cyan-500/5 hover:border-cyan-500/40 transition-all duration-200 shadow-sm hover:-translate-x-1"
-                >
-                  <div className="flex items-center justify-center w-8 h-8 rounded-xl bg-slate-100 dark:bg-black/60 font-bold text-sm text-cyan-600 dark:text-cyan-400 shrink-0 group-hover:bg-cyan-400 group-hover:text-black transition-colors">
-                    0{idx + 1}
-                  </div>
-
-                  <img
-                    src={article.cover_image || '/images/placeholder-game.jpg'}
-                    alt={article.title}
-                    className="w-16 h-14 rounded-xl object-cover bg-slate-900 border border-slate-200 dark:border-slate-800 shrink-0"
-                  />
-
-                  <div className="flex-1 min-w-0">
-                    <span className="text-[10px] font-bold uppercase text-cyan-600 dark:text-cyan-400 block mb-0.5">
-                      {article.category?.name}
-                    </span>
-                    <h4 className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white leading-snug line-clamp-2 group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
-                      {article.title}
-                    </h4>
-                  </div>
-                </Link>
-              ))}
-            </div>
-
-          </div>
-
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-2.5 text-xs">
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="relative flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-75" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
+          </span>
+          <span className="font-display font-bold uppercase tracking-wider text-brand-text">
+            Em Alta
+          </span>
         </div>
-      </section>
+
+        <div className="flex flex-1 items-center gap-4 overflow-x-auto no-scrollbar">
+          {pulseHeadlines.map((item) => (
+            <Link
+              key={item.id}
+              href={`/${item.category?.slug || 'games'}/${item.slug}`}
+              className="inline-flex items-center gap-2 whitespace-nowrap text-ink-secondary hover:text-ink transition-colors shrink-0"
+            >
+              <span className="text-brand">•</span>
+              <span className="font-medium truncate max-w-[260px] sm:max-w-[300px]">
+                {item.title}
+              </span>
+            </Link>
+          ))}
+        </div>
+
+        <a
+          href="#jogos-mais-esperados"
+          className="hidden xl:inline-flex items-center gap-1 font-semibold text-brand-text hover:underline shrink-0"
+        >
+          <Sparkles className="h-3.5 w-3.5" />
+          <span>Ranking Mais Esperados</span>
+        </a>
+      </div>
 
       {/* ====================================================================
-          2. NAVEGAÇÃO POR CATEGORIA (BARRA LIMPA E ENXUTA)
+          1. EDITORIAL BENTO HERO GRID (1 Main Lead + 3 Secondary Highlights)
+          + 4-CARD QUICK SPOTLIGHT STRIP (8 Featured Stories Near the Fold!)
           ==================================================================== */}
-      <section className="relative">
-        <div className="p-4 sm:p-5 rounded-2xl floating-glass border border-slate-200 dark:border-cyan-500/25 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
-          
-          <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-cyan-600 dark:text-cyan-400">
-              <Sliders className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="text-xs font-bold uppercase text-slate-900 dark:text-white tracking-wider">
-                Navegue por Categoria
-              </h3>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                Selecione o tema para filtrar as matérias
-              </span>
-            </div>
+      <section aria-label="Destaques Principais" className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs text-ink-secondary">
+            <span className="font-display text-sm font-extrabold uppercase tracking-wider text-ink">
+              Manchetes do Dia
+            </span>
+            <span className="hidden sm:inline text-ink-muted">
+              • Redação {BRAND.name} ({allArticles.length} reportagens no ar)
+            </span>
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
-            <Link
-              href="/"
-              className="px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-cyan-400 text-black shadow-sm shrink-0"
-            >
-              Todas
-            </Link>
-            {categories.map((cat) => (
+          <div className="flex items-center gap-1.5 overflow-x-auto">
+            {PLATFORM_NAV_ITEMS.map((plat) => (
               <Link
-                key={cat.id}
-                href={`/${cat.slug}`}
-                className="px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-slate-100 dark:bg-black/40 hover:bg-cyan-500/10 border border-slate-200 dark:border-slate-800 hover:border-cyan-500/40 text-slate-700 dark:text-slate-300 hover:text-cyan-600 dark:hover:text-cyan-300 transition-all shrink-0 flex items-center gap-1.5"
+                key={plat.slug}
+                href={plat.href}
+                className="rounded-lg border border-line bg-surface hover:border-brand/40 hover:text-brand-text px-2.5 py-1 text-xs font-medium text-ink-secondary transition-colors shrink-0"
               >
-                <span>{cat.name}</span>
+                {plat.label}
               </Link>
             ))}
           </div>
-
-        </div>
-      </section>
-
-      {/* ====================================================================
-          3. ÚLTIMAS NOTÍCIAS (FEED EXPANDIDO DE MINI-BLOCOS COM TÍTULOS AO LADO)
-          ==================================================================== */}
-      <section className="rounded-3xl border border-slate-200/80 dark:border-cyan-500/25 bg-white/95 dark:bg-[#070b16]/90 p-5 sm:p-8 lg:p-10 shadow-sm space-y-8">
-        
-        {/* Section Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800 pb-5">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-bold text-cyan-600 dark:text-cyan-400 uppercase tracking-wider mb-1.5">
-              <span className="relative flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-              </span>
-              <span>Feed Contínuo de Games</span>
-            </div>
-            <div className="flex items-center gap-3">
-              <h2 className="text-2xl sm:text-3xl font-extrabold uppercase text-slate-900 dark:text-white tracking-tight">
-                Últimas Notícias
-              </h2>
-              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
-                {latestArticles.length} matérias
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <Clock className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-            <span>Atualizado em tempo real</span>
-          </div>
         </div>
 
-        {/* Lista de Mini Blocos com Título ao Lado (2 colunas) */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
-          {latestArticles.map((article, idx) => {
-            const catSlug = article.category?.slug || 'games';
-            const badgeColor = 
-              catSlug === 'playstation' ? 'text-blue-600 dark:text-blue-400 bg-blue-500/10 border-blue-500/25' :
-              catSlug === 'xbox' ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/25' :
-              catSlug === 'nintendo' ? 'text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/25' :
-              catSlug === 'pc-gaming' ? 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/25' :
-              catSlug === 'reviews' ? 'text-purple-600 dark:text-purple-400 bg-purple-500/10 border-purple-500/25' :
-              'text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 border-cyan-500/25';
+        {/* Asymmetric Bento Grid (1 + 3) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+          {featuredArticle && (
+            <Link
+              href={`/${featuredArticle.category?.slug || 'games'}/${featuredArticle.slug}`}
+              className="group relative lg:col-span-7 min-h-[360px] sm:min-h-[440px] lg:min-h-[520px] flex flex-col justify-end overflow-hidden rounded-2xl border border-line bg-[#0D0E12]"
+            >
+              <img
+                src={featuredArticle.cover_image || '/images/cover-04.jpg'}
+                alt={featuredArticle.title}
+                className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-black/5" />
 
-            const articleDate = new Date(article.published_at).toLocaleDateString('pt-BR', {
-              day: '2-digit',
-              month: 'short',
-            });
-
-            return (
-              <Link
-                key={article.id}
-                href={`/${article.category?.slug || 'games'}/${article.slug}`}
-                className="group relative flex items-center sm:items-start gap-4 sm:gap-5 p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-black/40 hover:bg-white dark:hover:bg-cyan-950/20 hover:border-cyan-500/40 shadow-sm hover:shadow-md transition-all duration-300"
-              >
-                {/* Mini Imagem / Mini Bloco */}
-                <div className="relative w-28 h-24 sm:w-36 sm:h-28 shrink-0 rounded-xl overflow-hidden bg-slate-900 border border-slate-200 dark:border-slate-800 group-hover:border-cyan-500/40">
-                  <img
-                    src={article.cover_image || '/images/placeholder-game.jpg'}
-                    alt={article.title}
-                    className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60 group-hover:opacity-30 transition-opacity" />
-                  <div className="absolute bottom-1.5 left-1.5 text-[10px] font-mono font-bold text-white/90 bg-black/60 px-1.5 py-0.5 rounded backdrop-blur-xs">
-                    #{String(idx + 1).padStart(2, '0')}
-                  </div>
+              <div className="relative z-10 p-6 sm:p-8 lg:p-9 space-y-3.5">
+                <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                  <span className="inline-flex items-center rounded-md bg-brand px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
+                    {
+                      getCategoryEditorialStyle(
+                        featuredArticle.category?.slug,
+                        featuredArticle.category?.name
+                      ).label
+                    }
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-md bg-black/55 backdrop-blur-md px-2.5 py-1 text-white/85 border border-white/10">
+                    <Clock className="h-3.5 w-3.5" />
+                    {estimateReadTime(
+                      featuredArticle.content,
+                      featuredArticle.excerpt
+                    )}{' '}
+                    min de leitura
+                  </span>
+                  {featuredArticle.views_count ? (
+                    <span className="inline-flex items-center gap-1 rounded-md bg-black/55 backdrop-blur-md px-2.5 py-1 text-white/85 border border-white/10">
+                      <Eye className="h-3.5 w-3.5 text-brand" />
+                      {formatViewsCompact(featuredArticle.views_count)}
+                    </span>
+                  ) : null}
                 </div>
 
-                {/* Conteúdo ao Lado: Categoria, Título e Meta */}
-                <div className="flex-1 min-w-0 space-y-1.5">
-                  <div className="flex items-center gap-2">
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${badgeColor}`}>
-                      {article.category?.name || 'Games'}
-                    </span>
-                    <span className="text-[11px] text-slate-400 dark:text-slate-500">
-                      {articleDate}
-                    </span>
-                  </div>
+                <h1 className="font-display text-2xl sm:text-3xl lg:text-[34px] font-extrabold leading-[1.15] tracking-tight text-white group-hover:text-[#FF8559] transition-colors">
+                  {featuredArticle.title}
+                </h1>
 
-                  {/* Título ao Lado */}
-                  <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug line-clamp-2 group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
-                    {article.title}
-                  </h3>
+                <p className="text-sm sm:text-base text-white/80 leading-relaxed line-clamp-2 max-w-2xl">
+                  {featuredArticle.excerpt}
+                </p>
 
-                  {/* Resumo curto em telas maiores */}
-                  {article.excerpt && (
-                    <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1 leading-relaxed hidden sm:block">
-                      {article.excerpt}
-                    </p>
-                  )}
-
-                  {/* Footer Meta */}
-                  <div className="flex items-center gap-4 text-[11px] text-slate-400 dark:text-slate-500 pt-1">
-                    <span>{article.author?.name || 'Redação'}</span>
-                    {article.views_count && (
-                      <span className="flex items-center gap-1">
-                        <Eye className="w-3 h-3 text-cyan-600 dark:text-cyan-400" />
-                        <span>{article.views_count}</span>
-                      </span>
+                <div className="pt-1 flex items-center gap-3 text-xs text-white/65">
+                  <span className="font-semibold text-white/90">
+                    Por {featuredArticle.author?.name || 'Redação GG News'}
+                  </span>
+                  <span>•</span>
+                  <time dateTime={featuredArticle.published_at}>
+                    {new Date(featuredArticle.published_at).toLocaleDateString(
+                      'pt-BR',
+                      { day: '2-digit', month: 'long' }
                     )}
+                  </time>
+                </div>
+              </div>
+            </Link>
+          )}
+
+          {/* Secondary Bento Column (1 Top Wide + 2 Bottom Split) */}
+          <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+            {bentoSecondary.map((item, idx) => {
+              const isTopWide = idx === 0;
+              const cat = getCategoryEditorialStyle(
+                item.category?.slug,
+                item.category?.name
+              );
+              return (
+                <Link
+                  key={item.id}
+                  href={`/${item.category?.slug || 'games'}/${item.slug}`}
+                  className={`group relative flex flex-col justify-end overflow-hidden rounded-2xl border border-line bg-[#0D0E12] ${
+                    isTopWide
+                      ? 'sm:col-span-2 min-h-[230px] lg:min-h-[250px]'
+                      : 'min-h-[220px] lg:min-h-[250px]'
+                  }`}
+                >
+                  <img
+                    src={item.cover_image || '/images/cover-10.jpg'}
+                    alt={item.title}
+                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/92 via-black/45 to-transparent" />
+
+                  <div className="relative z-10 p-5 space-y-2">
+                    <div className="flex items-center gap-2 text-[11px]">
+                      <span className="rounded bg-white/15 backdrop-blur-md border border-white/15 px-2 py-0.5 font-semibold uppercase tracking-wider text-white">
+                        {cat.label}
+                      </span>
+                      <span className="text-white/75 flex items-center gap-1">
+                        <Clock className="h-3 w-3" />
+                        {estimateReadTime(item.content, item.excerpt)} min
+                      </span>
+                    </div>
+
+                    <h2
+                      className={`font-display font-bold leading-snug text-white group-hover:text-[#FF8559] transition-colors line-clamp-3 ${
+                        isTopWide ? 'text-lg sm:text-xl' : 'text-base'
+                      }`}
+                    >
+                      {item.title}
+                    </h2>
                   </div>
-                </div>
-
-                {/* Chevron Right indicator */}
-                <div className="hidden sm:flex items-center text-slate-300 dark:text-slate-700 group-hover:text-cyan-500 group-hover:translate-x-1 transition-all pr-1">
-                  <ChevronRight className="w-5 h-5" />
-                </div>
-              </Link>
-            );
-          })}
+                </Link>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Section Footer Callout */}
-        <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-200/80 dark:border-slate-800">
-          <span className="text-xs text-slate-500 dark:text-slate-400">
-            Mostrando as matérias mais recentes publicadas pela equipe editorial do NEXUS.
-          </span>
+        {/* 4-Column Quick Spotlight Strip (Destaques da Redação) */}
+        {quickSpotlights.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
+            {quickSpotlights.map((spot) => {
+              const cat = getCategoryEditorialStyle(
+                spot.category?.slug,
+                spot.category?.name
+              );
+              return (
+                <Link
+                  key={spot.id}
+                  href={`/${spot.category?.slug || 'games'}/${spot.slug}`}
+                  className="group flex flex-col justify-between rounded-xl border border-line hover:border-line-strong bg-surface p-4 space-y-3 transition-colors"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span
+                        className={`rounded border px-2 py-0.5 font-bold uppercase tracking-wider text-[10px] ${cat.pillClass}`}
+                      >
+                        {cat.label}
+                      </span>
+                      <span className="text-ink-muted">
+                        {estimateReadTime(spot.content, spot.excerpt)} min
+                      </span>
+                    </div>
+                    <h3 className="font-display text-sm font-bold leading-snug text-ink group-hover:text-brand-text transition-colors line-clamp-3">
+                      {spot.title}
+                    </h3>
+                  </div>
 
-          <Link
-            href="/games"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-cyan-500/10 border border-slate-200 dark:border-slate-800 hover:border-cyan-500/40 text-slate-800 dark:text-slate-200 hover:text-cyan-600 dark:hover:text-cyan-400 text-xs font-bold uppercase tracking-wider transition-all"
-          >
-            <span>Ver Todas as Matérias</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
-
+                  <div className="flex items-center justify-between border-t border-line pt-2.5 text-[11px] text-ink-muted">
+                    <span className="truncate">
+                      {spot.author?.name || 'Redação GG News'}
+                    </span>
+                    {spot.views_count ? (
+                      <span className="inline-flex items-center gap-1 shrink-0">
+                        <Eye className="h-3 w-3 text-brand" />
+                        {formatViewsCompact(spot.views_count)}
+                      </span>
+                    ) : null}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* ====================================================================
-          4. SEÇÃO PLATAFORMAS & UNIVERSOS DE GAMES
+          2. LISTAS DE MAIS LIDAS (INTERACTIVE 3-TAB PODIUM + TOP 8 RANKING)
           ==================================================================== */}
-      <section className="relative overflow-hidden rounded-3xl border border-slate-200 dark:border-cyan-500/25 bg-white dark:bg-[#070b16] p-6 sm:p-10 shadow-sm">
-        
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          
-          <div className="lg:col-span-7 space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-xs text-cyan-600 dark:text-cyan-400 font-bold">
-              <Gamepad2 className="w-3.5 h-3.5" />
-              <span>Plataformas & Videogames</span>
-            </div>
+      <MostReadLists articles={allArticles} />
 
-            <h3 className="text-2xl sm:text-3xl font-extrabold uppercase text-slate-900 dark:text-white tracking-tight leading-tight">
-              Tudo Sobre PlayStation, Xbox, Nintendo e PC
-            </h3>
-
-            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
-              Fique por dentro das novidades exclusivas de cada plataforma, atualizações do catálogo do Xbox Game Pass, grandes produções da PlayStation Studios e os universos mágicos da Nintendo.
-            </p>
-
-            <div className="flex flex-wrap gap-3 pt-2">
-              <Link
-                href="/playstation"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-black font-bold text-xs uppercase tracking-wider transition-all shadow-sm"
-              >
-                <span>Ver Jogos PlayStation</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                href="/xbox"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-cyan-500/10 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 font-bold text-xs uppercase tracking-wider transition-all"
-              >
-                <span>Explorar Xbox</span>
-              </Link>
-            </div>
-          </div>
-
-          {/* Clean Gaming Platform Cards */}
-          <div className="lg:col-span-5 grid grid-cols-2 gap-3.5 text-xs">
-            <Link href="/playstation" className="p-4 rounded-2xl bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-blue-500/20 space-y-1.5 shadow-sm hover:border-blue-500/50 transition-colors">
-              <span className="text-[11px] text-slate-500 uppercase block font-semibold">PlayStation</span>
-              <p className="text-xl font-extrabold text-blue-600 dark:text-blue-400">PS5 & PS4</p>
-              <span className="text-[11px] text-slate-500 block">Exclusivos e PS Plus</span>
-            </Link>
-            <Link href="/xbox" className="p-4 rounded-2xl bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-emerald-500/20 space-y-1.5 shadow-sm hover:border-emerald-500/50 transition-colors">
-              <span className="text-[11px] text-slate-500 uppercase block font-semibold">Xbox</span>
-              <p className="text-xl font-extrabold text-emerald-600 dark:text-emerald-400">Series X|S</p>
-              <span className="text-[11px] text-slate-500 block">Game Pass Day One</span>
-            </Link>
-            <Link href="/nintendo" className="p-4 rounded-2xl bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-rose-500/20 space-y-1.5 shadow-sm hover:border-rose-500/50 transition-colors">
-              <span className="text-[11px] text-slate-500 uppercase block font-semibold">Nintendo</span>
-              <p className="text-xl font-extrabold text-rose-600 dark:text-rose-400">Switch & Sucessor</p>
-              <span className="text-[11px] text-slate-500 block">Mario, Zelda e Pokemons</span>
-            </Link>
-            <Link href="/pc-gaming" className="p-4 rounded-2xl bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-amber-500/20 space-y-1.5 shadow-sm hover:border-amber-500/50 transition-colors">
-              <span className="text-[11px] text-slate-500 uppercase block font-semibold">PC Gaming</span>
-              <p className="text-xl font-extrabold text-amber-600 dark:text-amber-400">Steam & Epic</p>
-              <span className="text-[11px] text-slate-500 block">RPGs, Indies e Lançamentos</span>
-            </Link>
-          </div>
-
+      {/* ====================================================================
+          3. AMPLIFIED INTERACTIVE NEWS FEED (COLS 1-8) + SIDEBAR LISTS (9-12)
+          ==================================================================== */}
+      <section
+        aria-labelledby="latest-news-heading"
+        className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start"
+      >
+        {/* Main Interactive Multi-Format Feed */}
+        <div className="lg:col-span-8">
+          <HomeNewsFeed articles={feedPool} />
         </div>
 
+        {/* Sticky Editorial Lists Sidebar */}
+        <aside className="lg:col-span-4 space-y-6 lg:sticky lg:top-24">
+          {/* Sidebar List 1: Mais Lidas em Consoles & PC */}
+          <div className="rounded-2xl border border-line bg-surface p-6 space-y-5">
+            <div className="flex items-center justify-between border-b border-line pb-3.5">
+              <div className="flex items-center gap-2">
+                <Gamepad2 className="h-4 w-4 text-brand" />
+                <h3 className="font-display text-base font-bold text-ink">
+                  Mais Lidas • Consoles & PC
+                </h3>
+              </div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                Top 5
+              </span>
+            </div>
+
+            <ol className="divide-y divide-line">
+              {consoleMostRead.map((item, idx) => (
+                <li key={item.id} className="py-3.5 first:pt-0 last:pb-0">
+                  <Link
+                    href={`/${item.category?.slug || 'games'}/${item.slug}`}
+                    className="group flex items-start gap-3.5"
+                  >
+                    <span className="font-display text-xl font-extrabold leading-none text-brand pt-0.5 w-6 shrink-0">
+                      0{idx + 1}
+                    </span>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center justify-between text-[10px]">
+                        <span className="font-bold uppercase tracking-wider text-ink-muted">
+                          {
+                            getCategoryEditorialStyle(
+                              item.category?.slug,
+                              item.category?.name
+                            ).label
+                          }
+                        </span>
+                        <span className="text-ink-muted">
+                          {formatViewsCompact(item.views_count)} leituras
+                        </span>
+                      </div>
+                      <h4 className="font-display text-sm font-bold leading-snug text-ink group-hover:text-brand-text transition-colors line-clamp-2">
+                        {item.title}
+                      </h4>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          {/* Sidebar List 2: Top 5 Jogos Mais Esperados (Quick Radar) */}
+          <div className="rounded-2xl border border-line bg-surface p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-line pb-3.5">
+              <div className="flex items-center gap-2">
+                <Flame className="h-4 w-4 text-brand" />
+                <h3 className="font-display text-base font-bold text-ink">
+                  Termômetro de Hype
+                </h3>
+              </div>
+              <a
+                href="#jogos-mais-esperados"
+                className="text-xs font-semibold text-brand-text hover:underline"
+              >
+                Ver Top 8
+              </a>
+            </div>
+
+            <ol className="space-y-3">
+              {MOST_ANTICIPATED_GAMES.slice(0, 5).map((game) => (
+                <li key={game.rank}>
+                  <Link
+                    href={game.articleHref}
+                    className="group flex items-center gap-3 rounded-xl border border-line hover:border-brand/40 bg-canvas p-2.5 transition-colors"
+                  >
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand/12 font-display text-xs font-extrabold text-brand-text shrink-0">
+                      #{game.rank}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <h4 className="truncate font-display text-xs sm:text-sm font-bold text-ink group-hover:text-brand-text transition-colors">
+                        {game.title}
+                      </h4>
+                      <span className="block text-[11px] text-ink-muted">
+                        {game.studio} • {game.releaseWindow}
+                      </span>
+                    </div>
+                    <span className="rounded-md bg-brand/10 px-2 py-0.5 font-display text-xs font-extrabold text-brand-text shrink-0">
+                      {game.hypeScore}%
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          {/* Sidebar List 3: Guias & Detonados */}
+          {guideArticles.length > 0 && (
+            <div className="rounded-2xl border border-line bg-surface p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-line pb-3">
+                <div className="inline-flex items-center gap-2">
+                  <BookOpen className="h-4 w-4 text-amber-500" />
+                  <h3 className="font-display text-base font-bold text-ink">
+                    Guias & Dicas
+                  </h3>
+                </div>
+                <Link
+                  href="/guias"
+                  className="text-xs font-semibold text-brand-text hover:underline"
+                >
+                  Todos
+                </Link>
+              </div>
+
+              <div className="space-y-3.5">
+                {guideArticles.map((guide) => (
+                  <Link
+                    key={guide.id}
+                    href={`/${guide.category?.slug || 'guias'}/${guide.slug}`}
+                    className="group block space-y-1 border-b border-line last:border-b-0 pb-3 last:pb-0"
+                  >
+                    <h4 className="font-display text-sm font-bold leading-snug text-ink group-hover:text-brand-text transition-colors line-clamp-2">
+                      {guide.title}
+                    </h4>
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-text">
+                      <span>Ler passo a passo</span>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+        </aside>
       </section>
 
+      {/* ====================================================================
+          4. LISTA OFICIAL DE JOGOS MAIS ESPERADOS (FULL INTERACTIVE RANKING)
+          ==================================================================== */}
+      <div id="jogos-mais-esperados" className="scroll-mt-24">
+        <MostAnticipatedGames />
+      </div>
+
+      {/* ====================================================================
+          5. REVIEWS & NOTAS DA REDAÇÃO (4 SCORED GAME REVIEWS)
+          ==================================================================== */}
+      {reviewArticles.length > 0 && (
+        <section aria-labelledby="reviews-heading" className="space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-text">
+                <Award className="h-4 w-4 text-brand" />
+                <span>Análises & Vereditos</span>
+              </div>
+              <h2
+                id="reviews-heading"
+                className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-ink"
+              >
+                Reviews da Redação
+              </h2>
+            </div>
+
+            <Link
+              href="/reviews"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-text hover:underline"
+            >
+              <span>Ver todas as análises</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {reviewArticles.map((review) => (
+              <ReviewCard key={review.id} article={review} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

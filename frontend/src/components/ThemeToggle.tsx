@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Sun, Moon } from 'lucide-react';
+import { BRAND } from '@/styles/design-tokens';
 
 export default function ThemeToggle() {
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
@@ -9,11 +10,13 @@ export default function ThemeToggle() {
 
   useEffect(() => {
     setMounted(true);
-    const savedTheme = localStorage.getItem('nexus_theme') as 'light' | 'dark' | null;
+    const savedTheme = localStorage.getItem(BRAND.themeStorageKey) as
+      | 'light'
+      | 'dark'
+      | null;
     const initialTheme = savedTheme || 'dark';
-    
     setTheme(initialTheme);
-    
+
     if (initialTheme === 'dark') {
       document.documentElement.classList.add('dark');
     } else {
@@ -24,8 +27,8 @@ export default function ThemeToggle() {
   const toggleTheme = () => {
     const nextTheme = theme === 'dark' ? 'light' : 'dark';
     setTheme(nextTheme);
-    localStorage.setItem('nexus_theme', nextTheme);
-    
+    localStorage.setItem(BRAND.themeStorageKey, nextTheme);
+
     if (nextTheme === 'dark') {
       document.documentElement.classList.add('dark');
     } else {
@@ -35,7 +38,10 @@ export default function ThemeToggle() {
 
   if (!mounted) {
     return (
-      <div className="w-8 h-8 rounded-lg bg-white/5 border border-slate-700/60" />
+      <div
+        aria-hidden="true"
+        className="h-10 w-10 rounded-xl bg-surface border border-line"
+      />
     );
   }
 
@@ -43,14 +49,16 @@ export default function ThemeToggle() {
     <button
       onClick={toggleTheme}
       type="button"
-      className="relative p-2 rounded-lg bg-white/5 hover:bg-cyan-500/10 border border-slate-700/60 hover:border-cyan-500/40 text-slate-400 hover:text-cyan-300 transition-all duration-200 group"
-      aria-label="Alternar tema claro ou escuro"
-      title={theme === 'dark' ? 'Mudar para Tema Claro' : 'Mudar para Tema Escuro'}
+      className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-surface hover:bg-surface-elevated border border-line hover:border-line-strong text-ink-secondary hover:text-ink transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+      aria-label={
+        theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'
+      }
+      title={theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'}
     >
       {theme === 'dark' ? (
-        <Sun className="w-4 h-4 text-amber-400 transition-transform duration-300 group-hover:rotate-45" />
+        <Sun className="h-[18px] w-[18px] text-amber-400 transition-transform duration-200 hover:rotate-12" />
       ) : (
-        <Moon className="w-4 h-4 text-cyan-600 transition-transform duration-300 group-hover:-rotate-12" />
+        <Moon className="h-[18px] w-[18px] text-ink-secondary transition-transform duration-200 hover:-rotate-12" />
       )}
     </button>
   );

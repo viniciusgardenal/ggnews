@@ -23,6 +23,19 @@ export class ArticlesService {
       .replace(/-+/g, '-');
   }
 
+  private formatArticleResponse(art: any, extraViews = 0) {
+    return {
+      ...art,
+      cover_image: art.coverImage,
+      views_count: (art.viewsCount ?? 0) + extraViews,
+      published_at: art.publishedAt ? art.publishedAt.toISOString() : art.createdAt?.toISOString(),
+      created_at: art.createdAt ? art.createdAt.toISOString() : undefined,
+      updated_at: art.updatedAt ? art.updatedAt.toISOString() : undefined,
+      category_id: art.categoryId,
+      author_id: art.authorId,
+    };
+  }
+
   // ================= PUBLIC SERVICES =================
 
   async findPublished(page = 1, categorySlug?: string, search?: string, perPage = 12) {
@@ -63,11 +76,7 @@ export class ArticlesService {
 
     return {
       current_page: page,
-      data: articles.map((art) => ({
-        ...art,
-        cover_image: art.coverImage,
-        views_count: art.viewsCount,
-      })),
+      data: articles.map((art) => this.formatArticleResponse(art)),
       last_page: lastPage,
       per_page: perPage,
       total,
@@ -93,11 +102,7 @@ export class ArticlesService {
       throw new NotFoundException('Nenhum artigo em destaque encontrado.');
     }
 
-    return {
-      ...featured,
-      cover_image: featured.coverImage,
-      views_count: featured.viewsCount,
-    };
+    return this.formatArticleResponse(featured);
   }
 
   async findBySlug(categorySlug: string, slug: string) {
@@ -124,11 +129,7 @@ export class ArticlesService {
       data: { viewsCount: { increment: 1 } },
     });
 
-    return {
-      ...article,
-      cover_image: article.coverImage,
-      views_count: article.viewsCount + 1,
-    };
+    return this.formatArticleResponse(article, 1);
   }
 
   // ================= ADMIN SERVICES =================

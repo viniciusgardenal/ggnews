@@ -1,22 +1,32 @@
 import Link from 'next/link';
-import { Mail, Send } from 'lucide-react';
+import { Mail, ArrowRight } from 'lucide-react';
 import { api } from '@/lib/api';
+import {
+  BRAND,
+  PRIMARY_NAV_ITEMS,
+  PLATFORM_NAV_ITEMS,
+} from '@/styles/design-tokens';
 
 export default async function Footer() {
   let settings: any = {
-    site_name: 'NEXUS',
-    site_description: 'Seu portal definitivo sobre o universo dos games, consoles, análises e lançamentos.',
+    site_name: BRAND.name,
+    site_description: BRAND.description,
     footer_links: [],
-    social_links: []
   };
 
   try {
     settings = await api.getSettings().catch(() => settings);
-  } catch (error) {
-    console.error('Failed to load footer settings:', error);
+  } catch {
+    // Graceful offline fallback
   }
 
   const currentYear = new Date().getFullYear();
+  const rawName = settings?.site_name;
+  const siteName = rawName && rawName !== 'NEXUS' ? rawName : BRAND.name;
+  const siteDesc =
+    settings?.site_description && !settings.site_description.includes('NEXUS')
+      ? settings.site_description
+      : BRAND.description;
 
   const defaultFooterLinks = [
     { title: 'Sobre Nós', url: '/sobre' },
@@ -26,108 +36,130 @@ export default async function Footer() {
     { title: 'Termos de Uso', url: '/termos' },
   ];
 
-  const links = (settings.footer_links && settings.footer_links.length > 0) 
-    ? settings.footer_links 
-    : defaultFooterLinks;
-
-  const siteName = settings.site_name || 'NEXUS';
+  const institutionalLinks =
+    settings?.footer_links && settings.footer_links.length > 0
+      ? settings.footer_links
+      : defaultFooterLinks;
 
   return (
-    <footer className="w-full max-w-7xl mx-auto px-3 sm:px-6 my-12 text-slate-500 font-sans relative">
-      
-      {/* Clean Modern Container */}
-      <div className="rounded-3xl floating-glass border border-slate-200/80 dark:border-cyan-500/25 p-8 sm:p-12 relative overflow-hidden shadow-sm">
-        
-        {/* 3-Column Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-10 border-b border-slate-200 dark:border-slate-800">
-          
-          {/* Brand Info (Cols 1-5) */}
-          <div className="lg:col-span-5 space-y-4">
-            <Link href="/" className="inline-flex items-center gap-3 group">
-              <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cyan-500/10 dark:bg-cyan-950/80 border border-cyan-500/40 text-cyan-600 dark:text-cyan-400 shadow-sm">
-                <svg viewBox="0 0 24 24" className="w-5 h-5 fill-cyan-500/20" stroke="currentColor" strokeWidth="2">
-                  <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2" strokeLinejoin="round" />
-                  <circle cx="12" cy="12" r="3" className="fill-cyan-500" />
-                </svg>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-xl font-black uppercase text-slate-900 dark:text-white font-mono tracking-wider">
-                  {siteName}
-                </span>
-                <span className="text-xs text-slate-500 dark:text-slate-400">
-                  Portal de Games & Consoles
-                </span>
-              </div>
+    <footer className="mt-20 border-t border-line bg-surface">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12 pb-12 border-b border-line">
+          {/* Col 1-4: Brand & Editorial Identity */}
+          <div className="lg:col-span-4 space-y-4">
+            <Link href="/" className="inline-flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-white font-display text-sm font-extrabold">
+                GG
+              </span>
+              <span className="font-display text-xl font-extrabold tracking-tight text-ink">
+                {siteName === 'GG News' ? (
+                  <>
+                    GG<span className="text-brand">.</span>News
+                  </>
+                ) : (
+                  siteName
+                )}
+              </span>
             </Link>
 
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-md">
-              {settings.site_description || 'Seu portal definitivo sobre o universo dos games, consoles, análises e lançamentos.'}
+            <p className="text-sm text-ink-secondary leading-relaxed max-w-sm">
+              {siteDesc}
             </p>
           </div>
 
-          {/* Quick Links (Cols 6-8) */}
-          <div className="lg:col-span-3 space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-              Links Úteis
-            </h4>
-            <ul className="space-y-2 text-xs">
-              {links.map((link: any, idx: number) => (
-                <li key={idx}>
-                  <Link 
-                    href={link.url} 
-                    className="hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors flex items-center gap-2 py-0.5 text-slate-600 dark:text-slate-300"
+          {/* Col 5-6: Editorias */}
+          <div className="lg:col-span-2 space-y-3">
+            <h3 className="font-display text-xs font-bold uppercase tracking-wider text-ink">
+              Editorias
+            </h3>
+            <ul className="space-y-2 text-sm">
+              {PRIMARY_NAV_ITEMS.map((item) => (
+                <li key={item.slug}>
+                  <Link
+                    href={item.href}
+                    className="text-ink-secondary hover:text-brand-text transition-colors"
                   >
-                    <span>{link.title}</span>
+                    {item.label}
                   </Link>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Newsletter Box (Cols 9-12) */}
+          {/* Col 7-8: Plataformas & Institucional */}
+          <div className="lg:col-span-2 space-y-3">
+            <h3 className="font-display text-xs font-bold uppercase tracking-wider text-ink">
+              Institucional
+            </h3>
+            <ul className="space-y-2 text-sm">
+              {institutionalLinks.map((link: any, idx: number) => (
+                <li key={idx}>
+                  <Link
+                    href={link.url}
+                    className="text-ink-secondary hover:text-brand-text transition-colors"
+                  >
+                    {link.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Col 9-12: Newsletter Editorial */}
           <div className="lg:col-span-4 space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
-              <Mail className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
-              <span>Receba Novidades por E-mail</span>
-            </h4>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              Assine nossa newsletter gratuita para receber os melhores artigos e notícias toda semana.
-            </p>
-
-            <div className="space-y-2">
-              <div className="flex gap-2">
-                <input
-                  type="email"
-                  placeholder="seu-email@exemplo.com"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-black/60 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-cyan-500 transition-all"
-                />
-                <button
-                  type="button"
-                  className="px-4 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-black font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all shrink-0"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>Assinar</span>
-                </button>
-              </div>
-              <span className="text-[11px] text-slate-400 dark:text-slate-500 block">
-                Sem spam • Cancele quando quiser
-              </span>
+            <div className="flex items-center gap-2">
+              <Mail className="h-4 w-4 text-brand" />
+              <h3 className="font-display text-xs font-bold uppercase tracking-wider text-ink">
+                Resumo Editorial Semanal
+              </h3>
             </div>
+            <p className="text-sm text-ink-secondary leading-relaxed">
+              Receba toda sexta-feira as principais análises, notas da semana e
+              calendário de lançamentos direto no seu e-mail.
+            </p>
+            <form
+              action="/contato"
+              method="get"
+              className="flex flex-col sm:flex-row gap-2 pt-1"
+            >
+              <label htmlFor="footer-email" className="sr-only">
+                Seu melhor e-mail
+              </label>
+              <input
+                id="footer-email"
+                name="email"
+                type="email"
+                placeholder="seuemail@exemplo.com"
+                className="min-h-[42px] flex-1 rounded-xl border border-line bg-canvas px-3.5 py-2 text-sm text-ink placeholder-ink-muted focus:border-brand focus:outline-none transition-colors"
+              />
+              <button
+                type="submit"
+                className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-brand hover:bg-brand-hover px-4 py-2 text-xs font-bold uppercase tracking-wider text-white transition-colors shrink-0"
+              >
+                <span>Inscrever</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </form>
           </div>
-
         </div>
 
-        {/* Bottom Sub-Footer Bar */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <div>
-            <span>© {currentYear} {siteName}. Todos os direitos reservados.</span>
-          </div>
-
-          <div className="flex items-center gap-4 text-xs">
-            <span className="text-slate-400 dark:text-slate-600">O seu portal definitivo de games e videogames.</span>
+        {/* Sub-footer */}
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-ink-muted">
+          <p>
+            © {currentYear} {siteName}. Jornalismo independente de videogames.
+          </p>
+          <div className="flex flex-wrap items-center gap-4">
+            {PLATFORM_NAV_ITEMS.map((plat) => (
+              <Link
+                key={plat.slug}
+                href={plat.href}
+                className="hover:text-ink transition-colors"
+              >
+                {plat.label}
+              </Link>
+            ))}
           </div>
         </div>
-
       </div>
     </footer>
   );

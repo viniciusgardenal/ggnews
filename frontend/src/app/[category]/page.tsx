@@ -1,8 +1,9 @@
-import { notFound } from 'next/navigation';
+import Link from 'next/link';
 import { api } from '@/lib/api';
 import ArticleCard from '@/components/ArticleCard';
-import Link from 'next/link';
-import { ChevronRight, ArrowLeft, ArrowRight, Zap, FolderOpen } from 'lucide-react';
+import ReviewCard from '@/components/ReviewCard';
+import { BRAND, getCategoryEditorialStyle } from '@/styles/design-tokens';
+import { ChevronRight, ArrowLeft, ArrowRight } from 'lucide-react';
 
 interface CategoryPageProps {
   params: {
@@ -13,40 +14,67 @@ interface CategoryPageProps {
   };
 }
 
+const CATEGORY_DESCRIPTIONS: Record<string, string> = {
+  games:
+    'Últimas notícias, bastidores da indústria, atualizações e cobertura diária dos principais lançamentos.',
+  reviews:
+    'Análises aprofundadas, testes técnicos de desempenho e vereditos com nota editorial da redação GG News.',
+  guias:
+    'Detonados, preparação de builds, localização de itens secretos e dicas passo a passo.',
+  lancamentos:
+    'Calendário atualizado de estreias, janelas confirmadas e novidades chegando aos consoles e PC.',
+  videos:
+    'Trailers oficiais, showcases completos e capturas comentadas de gameplay.',
+  playstation:
+    'Cobertura completa de PlayStation 5, PS5 Pro, PlayStation Studios e novidades da PS Plus.',
+  xbox: 'Novidades de Xbox Series X|S, estreias Day One no Xbox Game Pass e Xbox Game Studios.',
+  nintendo:
+    'Tudo sobre o ecossistema Nintendo Switch, sucessor da Big N e franquias exclusivas.',
+  'pc-gaming':
+    'Lançamentos na Steam, otimização no PC, placas gráficas, mods e grandes RPGs.',
+};
+
 export async function generateMetadata({ params }: CategoryPageProps) {
   try {
     const data = await api.getCategoryBySlug(params.category);
     return {
-      title: `${data.category.name} | NEXUS`,
-      description: `Cobertura completa, notícias e análises sobre ${data.category.name} no NEXUS.`,
+      title: data.category.name,
+      description:
+        CATEGORY_DESCRIPTIONS[params.category] ||
+        `Notícias, análises e cobertura completa sobre ${data.category.name} no ${BRAND.name}.`,
     };
-  } catch (error) {
+  } catch {
+    const fallbackLabel = getCategoryEditorialStyle(params.category).label;
     return {
-      title: 'Categoria | NEXUS',
+      title: `${fallbackLabel} | ${BRAND.name}`,
     };
   }
 }
 
-export default async function CategoryPage({ params, searchParams }: CategoryPageProps) {
+export default async function CategoryPage({
+  params,
+  searchParams,
+}: CategoryPageProps) {
   const currentPage = Number(searchParams?.page || '1');
   let categoryData: any = null;
 
   try {
     categoryData = await api.getCategoryBySlug(params.category, currentPage);
-  } catch (error) {
-    console.error('Failed to load category articles:', error);
+  } catch {
+    // Graceful offline fallback
   }
 
-  // Clean Fallback demo data
   if (!categoryData) {
     const defaultCategories: Record<string, string> = {
-      games: 'Games',
+      games: 'Notícias',
+      reviews: 'Reviews',
+      guias: 'Guias',
+      lancamentos: 'Lançamentos',
+      videos: 'Vídeos',
       playstation: 'PlayStation',
       xbox: 'Xbox',
       nintendo: 'Nintendo',
       'pc-gaming': 'PC Gaming',
-      reviews: 'Reviews',
-      lancamentos: 'Lançamentos',
     };
 
     const catName = defaultCategories[params.category] || params.category;
@@ -59,134 +87,141 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
         data: [
           {
             id: 1,
-            title: `${catName}: Destaque Principal e Novidades da Categoria`,
+            title: `${catName}: Destaques e Cobertura Editorial ${BRAND.name}`,
             slug: 'gta-6-gameplay-trailer-analise',
-            excerpt: 'Confira as últimas novidades, lançamentos e matérias mais importantes da nossa redação.',
-            cover_image: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=1600&auto=format&fit=crop',
+            excerpt:
+              'Confira as últimas novidades, análises e matérias selecionadas pela nossa redação.',
+            cover_image: '/images/cover-04.jpg',
             published_at: new Date().toISOString(),
             views_count: 12500,
-            author: { name: 'Redação NEXUS' },
+            author: { name: `Redação ${BRAND.name}` },
             category: { name: catName, slug: params.category },
-          }
+          },
         ],
         prev_page_url: null,
         next_page_url: null,
-      }
+      },
     };
   }
 
   const { category, articles } = categoryData;
-  const featuredCategoryArticle = articles.data[0];
-  const listCategoryArticles = articles.data.slice(1);
+  const isReviewsCategory = category.slug === 'reviews';
+  const catStyle = getCategoryEditorialStyle(category.slug, category.name);
+  const featuredCategoryArticle = !isReviewsCategory ? articles.data[0] : null;
+  const listCategoryArticles = isReviewsCategory
+    ? articles.data
+    : articles.data.slice(1);
 
   return (
-    <div className="container mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-8 space-y-12 font-sans">
-      
-      {/* Category Clean Header */}
-      <header className="p-6 sm:p-10 rounded-3xl floating-glass border border-slate-200 dark:border-cyan-500/25 relative overflow-hidden shadow-sm">
-        
-        <div className="relative z-10 space-y-4">
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <Link href="/" className="hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors">Início</Link>
-            <ChevronRight className="w-3 h-3 text-slate-400" />
-            <span className="text-slate-500">Categorias</span>
-            <ChevronRight className="w-3 h-3 text-slate-400" />
-            <span className="text-slate-900 dark:text-white font-bold">{category.name}</span>
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-10">
+      {/* Clean Editorial Section Header */}
+      <header className="rounded-2xl border border-line bg-surface p-6 sm:p-9 space-y-4">
+        <nav
+          aria-label="Trilha de navegação"
+          className="flex items-center gap-1.5 text-xs text-ink-muted"
+        >
+          <Link href="/" className="hover:text-brand-text transition-colors">
+            Início
+          </Link>
+          <ChevronRight className="h-3.5 w-3.5" />
+          <span className="font-semibold text-ink">{category.name}</span>
+        </nav>
+
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-2 max-w-2xl">
+            <span
+              className={`inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider ${catStyle.pillClass}`}
+            >
+              Editoria
+            </span>
+            <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-ink">
+              {category.name}
+            </h1>
+            <p className="text-sm sm:text-base text-ink-secondary leading-relaxed">
+              {CATEGORY_DESCRIPTIONS[category.slug] ||
+                `Acompanhe todas as publicações, reportagens e análises em ${category.name}.`}
+            </p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-6">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-cyan-400 text-black font-bold text-xs uppercase tracking-wider">
-                <FolderOpen className="w-3.5 h-3.5" />
-                <span>Categoria</span>
-              </div>
-              <h1 className="text-3xl sm:text-4xl font-extrabold uppercase text-slate-900 dark:text-white tracking-tight">
-                {category.name}
-              </h1>
-            </div>
-
-            <div className="flex items-center gap-4 p-3.5 rounded-2xl bg-white dark:bg-black/40 border border-slate-200 dark:border-slate-800 text-xs shadow-sm">
-              <div>
-                <span className="text-[10px] text-slate-500 uppercase block font-semibold">Artigos</span>
-                <span className="text-cyan-600 dark:text-cyan-400 font-bold text-base">{articles.total || articles.data.length} matérias</span>
-              </div>
-            </div>
+          <div className="rounded-xl border border-line bg-canvas px-4 py-2.5 text-xs">
+            <span className="block text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+              Publicações
+            </span>
+            <span className="font-display text-base font-bold text-ink">
+              {articles.total || articles.data.length}{' '}
+              {(articles.total || articles.data.length) === 1
+                ? 'matéria'
+                : 'matérias'}
+            </span>
           </div>
-
-          <p className="text-sm text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
-            Confira as últimas novidades, notícias e análises completas da categoria {category.name}.
-          </p>
         </div>
       </header>
 
-      {/* Featured Article in Category */}
+      {/* Panoramic Lead Article (for standard news/platform categories) */}
       {featuredCategoryArticle && (
-        <section className="space-y-3">
-          <div className="flex items-center gap-2 text-xs text-cyan-600 dark:text-cyan-400 font-bold uppercase tracking-wider">
-            <Zap className="w-3.5 h-3.5" />
-            <span>Destaque da Categoria</span>
-          </div>
-          <ArticleCard article={featuredCategoryArticle} variant="panoramic" index={1} />
+        <section aria-label="Destaque da editoria">
+          <ArticleCard article={featuredCategoryArticle} variant="panoramic" />
         </section>
       )}
 
-      {/* Articles Grid */}
+      {/* Grid of Articles or Review Cards */}
       {listCategoryArticles.length > 0 && (
         <section className="space-y-6">
-          <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
-            <h2 className="text-lg font-bold uppercase text-slate-900 dark:text-white tracking-tight">
-              Mais Matérias
-            </h2>
-            <span className="text-xs text-slate-500">Mais recentes primeiro</span>
-          </div>
-
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {listCategoryArticles.map((article: any, idx: number) => (
-              <ArticleCard key={article.id} article={article} index={idx + 2} />
-            ))}
+            {listCategoryArticles.map((article: any) =>
+              isReviewsCategory ? (
+                <ReviewCard key={article.id} article={article} />
+              ) : (
+                <ArticleCard key={article.id} article={article} />
+              )
+            )}
           </div>
         </section>
       )}
 
       {/* Pagination */}
       {articles.last_page > 1 && (
-        <div className="flex justify-center items-center gap-4 pt-6 border-t border-slate-200 dark:border-slate-800 text-xs">
+        <nav
+          aria-label="Paginação"
+          className="flex items-center justify-center gap-3 border-t border-line pt-8 text-xs"
+        >
           {articles.prev_page_url ? (
             <Link
               href={`/${category.slug}?page=${currentPage - 1}`}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:border-cyan-500 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 hover:text-cyan-600 dark:hover:text-cyan-400 transition-all shadow-sm"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line bg-surface hover:border-brand/50 px-4 py-2 font-semibold text-ink transition-colors"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeft className="h-3.5 w-3.5" />
               <span>Anterior</span>
             </Link>
           ) : (
-            <span className="opacity-40 cursor-not-allowed flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-400">
-              <ArrowLeft className="w-3.5 h-3.5" />
+            <span className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line px-4 py-2 text-ink-muted opacity-50">
+              <ArrowLeft className="h-3.5 w-3.5" />
               <span>Anterior</span>
             </span>
           )}
 
-          <span className="px-4 py-2 rounded-xl bg-white dark:bg-black/40 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 shadow-sm">
-            Página <span className="text-cyan-600 dark:text-cyan-400 font-bold">{articles.current_page}</span> de {articles.last_page}
+          <span className="rounded-xl border border-line bg-surface px-4 py-2.5 text-ink-secondary">
+            Página{' '}
+            <strong className="text-brand-text">{articles.current_page}</strong>{' '}
+            de {articles.last_page}
           </span>
 
           {articles.next_page_url ? (
             <Link
               href={`/${category.slug}?page=${currentPage + 1}`}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:border-cyan-500 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 hover:text-cyan-600 dark:hover:text-cyan-400 transition-all shadow-sm"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line bg-surface hover:border-brand/50 px-4 py-2 font-semibold text-ink transition-colors"
             >
               <span>Próxima</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           ) : (
-            <span className="opacity-40 cursor-not-allowed flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-400">
+            <span className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line px-4 py-2 text-ink-muted opacity-50">
               <span>Próxima</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="h-3.5 w-3.5" />
             </span>
           )}
-        </div>
+        </nav>
       )}
-
     </div>
   );
 }

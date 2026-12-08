@@ -36,11 +36,11 @@ export class SettingsService {
     }, {} as { [key: string]: string | null });
 
     return {
-      site_name: settingsMap['site_name'] || 'NEXUS',
+      site_name: settingsMap['site_name'] || 'GG News',
       site_description:
-        settingsMap['site_description'] || 'O seu portal definitivo sobre games, consoles, análises e lançamentos do universo dos videogames.',
+        settingsMap['site_description'] || 'Cobertura editorial independente com notícias, análises aprofundadas, guias, trailers e lançamentos do universo dos videogames.',
       logo_url: settingsMap['logo_url'] || null,
-      contact_email: settingsMap['contact_email'] || 'contato@nexus.gg',
+      contact_email: settingsMap['contact_email'] || 'contato@ggnews.com.br',
       footer_links: this.parseSettingValue(settingsMap['footer_links'], [
         { title: 'Sobre Nós', url: '/sobre' },
         { title: 'Fale Conosco', url: '/contato' },
@@ -49,10 +49,10 @@ export class SettingsService {
         { title: 'Termos de Uso', url: '/termos' },
       ]),
       social_links: this.parseSettingValue(settingsMap['social_links'], [
-        { platform: 'twitter', url: 'https://x.com/nexuswire' },
-        { platform: 'youtube', url: 'https://youtube.com/nexuswire' },
-        { platform: 'instagram', url: 'https://instagram.com/nexuswire' },
-        { platform: 'discord', url: 'https://discord.gg/nexuswire' },
+        { platform: 'twitter', url: 'https://x.com/ggnews' },
+        { platform: 'youtube', url: 'https://youtube.com/ggnews' },
+        { platform: 'instagram', url: 'https://instagram.com/ggnews' },
+        { platform: 'discord', url: 'https://discord.gg/ggnews' },
       ]),
     };
   }

@@ -20,14 +20,14 @@ export default function ContactPage() {
     <div className="container mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8 space-y-10 font-sans">
       
       {/* Header */}
-      <header className="p-8 sm:p-10 rounded-2xl border border-slate-200 dark:border-cyan-500/20 bg-white dark:bg-[#070b14] space-y-4 relative overflow-hidden shadow-sm">
+      <header className="p-8 sm:p-10 rounded-2xl border border-slate-200 dark:border-[#262936] bg-white dark:bg-[#16181F] space-y-4 relative overflow-hidden shadow-sm">
         <div className="flex items-center gap-2 text-xs text-slate-500">
-          <Link href="/" className="hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors">Início</Link>
+          <Link href="/" className="hover:text-brand-text transition-colors">Início</Link>
           <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
           <span className="text-slate-900 dark:text-white font-medium">Contato</span>
         </div>
 
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-cyan-400 text-black font-bold text-xs uppercase tracking-wider shadow-sm">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-brand text-white font-bold text-xs uppercase tracking-wider shadow-sm">
           <MessageSquare className="w-3.5 h-3.5" />
           <span>Fale Conosco</span>
         </div>
@@ -37,7 +37,7 @@ export default function ContactPage() {
         </h1>
 
         <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-          Tem alguma dúvida, sugestão de pauta, crítica ou proposta de parceria? Envie sua mensagem para a equipe do NEXUS.
+          Tem alguma dúvida, sugestão de pauta, crítica ou proposta de parceria? Envie sua mensagem para a equipe do GG News.
         </p>
       </header>
 
@@ -63,13 +63,13 @@ export default function ContactPage() {
                   setSubject('');
                   setMessage('');
                 }}
-                className="mt-4 px-6 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-black font-bold text-xs uppercase tracking-wider transition-all shadow-sm"
+                className="mt-4 px-6 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-xs uppercase tracking-wider transition-all shadow-sm"
               >
                 Enviar Outra Mensagem
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="rounded-2xl border border-slate-200 dark:border-cyan-500/20 bg-white dark:bg-[#070b14] p-6 sm:p-8 space-y-5 shadow-sm">
+            <form onSubmit={handleSubmit} className="rounded-2xl border border-slate-200 dark:border-[#262936] bg-white dark:bg-[#16181F] p-6 sm:p-8 space-y-5 shadow-sm">
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                   Seu Nome
@@ -80,7 +80,7 @@ export default function ContactPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Digite seu nome completo..."
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-black/40 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-cyan-500 focus:outline-none transition-all"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-black/40 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-brand focus:outline-none transition-all"
                 />
               </div>
 
@@ -94,7 +94,7 @@ export default function ContactPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="seu-email@exemplo.com"
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-black/40 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-cyan-500 focus:outline-none transition-all"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-black/40 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-brand focus:outline-none transition-all"
                 />
               </div>
 
@@ -108,7 +108,7 @@ export default function ContactPage() {
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   placeholder="Sugestão de pauta, dúvida, parceria..."
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-black/40 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-cyan-500 focus:outline-none transition-all"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-black/40 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-brand focus:outline-none transition-all"
                 />
               </div>
 
@@ -122,13 +122,13 @@ export default function ContactPage() {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Escreva sua mensagem detalhadamente..."
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-black/40 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-cyan-500 focus:outline-none transition-all"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-black/40 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-brand focus:outline-none transition-all"
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full py-3 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-black font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition-all"
+                className="w-full py-3 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition-all"
               >
                 <Send className="w-4 h-4 text-black" />
                 <span>Enviar Mensagem</span>
@@ -139,16 +139,16 @@ export default function ContactPage() {
 
         {/* Sidebar Info */}
         <div className="lg:col-span-4 space-y-6">
-          <div className="rounded-2xl border border-slate-200 dark:border-cyan-500/20 bg-white dark:bg-[#070b14] p-6 space-y-4 shadow-sm">
+          <div className="rounded-2xl border border-slate-200 dark:border-[#262936] bg-white dark:bg-[#16181F] p-6 space-y-4 shadow-sm">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
-              <Mail className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+              <Mail className="w-4 h-4 text-brand-text" />
               <span>Canais de Atendimento</span>
             </h3>
 
             <div className="space-y-3 text-xs text-slate-700 dark:text-slate-300">
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-slate-800 shadow-sm">
                 <span className="text-[10px] text-slate-500 uppercase block font-medium">E-mail da Redação</span>
-                <span className="text-cyan-600 dark:text-cyan-400 font-semibold">contato@nexus.com.br</span>
+                <span className="text-brand-text font-semibold">contato@nexus.com.br</span>
               </div>
 
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-slate-800 shadow-sm">

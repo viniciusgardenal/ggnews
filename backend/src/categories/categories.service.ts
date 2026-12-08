@@ -89,7 +89,13 @@ export class CategoriesService {
         current_page: page,
         data: articles.map(art => ({
           ...art,
-          cover_image: art.coverImage // Mapping camelCase to snake_case for frontend compatibility
+          cover_image: art.coverImage,
+          views_count: art.viewsCount ?? 0,
+          published_at: art.publishedAt ? art.publishedAt.toISOString() : art.createdAt?.toISOString(),
+          created_at: art.createdAt ? art.createdAt.toISOString() : undefined,
+          updated_at: art.updatedAt ? art.updatedAt.toISOString() : undefined,
+          category_id: art.categoryId,
+          author_id: art.authorId,
         })),
         last_page: lastPage,
         per_page: perPage,
